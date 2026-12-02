@@ -1,0 +1,11 @@
+[Unit]
+Description=Ethernet link and activity LEDs
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/jetson-nano/eth-leds
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

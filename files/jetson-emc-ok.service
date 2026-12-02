@@ -1,0 +1,11 @@
+[Unit]
+Description=Confirm that the boot with the 1600 MHz memory clock worked
+After=multi-user.target jetson-emc-dtb.service jetson-nano-emc.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 90
+ExecStart=/usr/lib/jetson-nano/jetson-emc-dtb ok
+
+[Install]
+WantedBy=multi-user.target

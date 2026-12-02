@@ -1,0 +1,14 @@
+#!/bin/sh
+# Grow the root partition and filesystem to fill the SD card. Runs once, early in the first boot.
+# On a 256 GB card this takes about 10 minutes: the screen stays on the boot messages. Do not power off.
+set -u
+say() { echo "jetson-resize: $*"; echo "jetson-resize: $*" > /dev/console 2>/dev/null || true; }
+root=$(findmnt -no SOURCE /)
+disk=/dev/$(lsblk -no PKNAME "$root" | head -1)
+part=$(cat /sys/class/block/${root#/dev/}/partition 2>/dev/null || echo 1)
+size=$(lsblk -bdno SIZE "$disk")
+say "growing $root to fill $disk ($((size/1024/1024/1024)) GB card)."
+say "This can take about 10 minutes on a 256 GB card. Do not power off."
+growpart "$disk" "$part" || say "growpart: nothing to do"
+resize2fs "$root" && say "done: $(df -h / | awk 'NR==2{print $2}') root filesystem" || { say "resize2fs failed"; exit 1; }
+mkdir -p /var/lib/jetson-nano && touch /var/lib/jetson-nano/resized

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0
+// The bootloader (cboot) leaves its own device tree, with this boot's trained DRAM timings, in RAM at
+// 0x83100000 (U-Boot loads ours at 0x83000000, the ramdisk at 0x83200000). Keep the kernel off that
+// megabyte, or the allocator reuses it within minutes and the tables are lost: see docs/MEMORY-CLOCK.md.
+// "no-map" regions are not System RAM, so root can read them through /dev/mem.
+/ {
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		cboot-dt@83100000 {
+			reg = <0x0 0x83100000 0x0 0x100000>;
+			no-map;
+		};
+	};
+};

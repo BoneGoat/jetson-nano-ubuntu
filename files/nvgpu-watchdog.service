@@ -1,0 +1,15 @@
+[Unit]
+Description=Raise the nvgpu channel watchdog so long CUDA kernels are not killed
+After=systemd-modules-load.service sys-kernel-debug.mount
+Wants=sys-kernel-debug.mount
+
+[Service]
+Type=exec
+# Default is 7000 ms. On the Nano's slow sm_53 GPU a single large llama.cpp kernel can run longer than that;
+# the driver then kills the job ("Job on channel N timed out") followed by an MMU fault.
+# nvgpu registers its debugfs files when it probes, so wait for the file instead of a unit condition.
+ExecStart=/bin/sh -c 'f=/sys/kernel/debug/gpu.0/ch_wdt_init_limit_ms; i=0; while [ ! -e $f ] && [ $i -lt 120 ]; do sleep 1; i=$((i+1)); done; echo 60000 > $f'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

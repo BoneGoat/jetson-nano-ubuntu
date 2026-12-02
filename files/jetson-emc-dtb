@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Run the Jetson Nano's memory (EMC) at 1600 MHz instead of the bootloader's 204 MHz.
+
+The kernel's EMC driver needs DRAM timing tables that the bootloader trained on this very board. The
+bootloader keeps its own device tree, with those tables, in RAM at 0x83100000 until something overwrites
+it. This tool copies the tables from there into a copy of the boot device tree, adds a boot entry that
+uses it, and makes that the default. See docs/MEMORY-CLOCK.md.
+
+  jetson-emc-dtb boot   (service, every boot)  install the DTB once; roll back if an EMC boot failed
+  jetson-emc-dtb ok     (service, 90 s after boot)  the EMC boot worked: clear the guard
+  jetson-emc-dtb status
+"""
+import mmap, os, re, struct, subprocess, sys, tempfile
+
+STATE = "/var/lib/jetson-nano"
+GUARD = STATE + "/emc-boot-guard"      # content: number of EMC boots that did not reach "ok"
+DONE = STATE + "/emc-installed"
+EXTLINUX = "/boot/extlinux/extlinux.conf"
+CBOOT_DT_ADDR, CBOOT_DT_MAX = 0x83100000, 0x100000
+EMC_NODE = "external-memory-controller@7001b000"
+EMC_SYS = "/sys/kernel/debug/clk/emc/clk_rate"
+DT = "/proc/device-tree/" + EMC_NODE
+
+
+def log(msg):
+    print("jetson-emc-dtb: " + msg, flush=True)
+    try:
+        with open("/dev/console", "w") as c:
+            c.write("jetson-emc-dtb: " + msg + "\n")
+    except OSError:
+        pass
+
+
+def emc_rate():
+    try:
+        return int(open(EMC_SYS).read())
+    except (OSError, ValueError):
+        return 0
+
+
+def booted_with_tables():
+    """True when the device tree this boot already carries the EMC timing tables."""
+    try:
+        return any(n.startswith("emc-table@") for n in os.listdir(DT))
+    except OSError:
+        return False
+
+
+def read_bootloader_dtb():
+    """The bootloader's device tree from RAM. The image's device tree reserves the megabyte (no-map), which
+    makes it readable by mapping /dev/mem; /proc/kcore is the fallback for a device tree without the reservation
+    (the data is then only intact for the first minutes after boot)."""
+    blob = b""
+    try:
+        # mmap, not read(): read() on a no-map region fails with EFAULT, mapping it works
+        fd = os.open("/dev/mem", os.O_RDONLY | os.O_SYNC)
+        try:
+            with mmap.mmap(fd, CBOOT_DT_MAX, mmap.MAP_SHARED, mmap.PROT_READ, offset=CBOOT_DT_ADDR) as m:
+                blob = bytes(m[:CBOOT_DT_MAX])
+        finally:
+            os.close(fd)
+    except (OSError, ValueError):
+        blob = b""
+    if blob[:4] != b"\xd0\x0d\xfe\xed":
+        with open("/proc/kcore", "rb") as f:
+            h = f.read(64)
+            phoff = struct.unpack_from("<Q", h, 32)[0]
+            phentsize, phnum = struct.unpack_from("<HH", h, 54)
+            for i in range(phnum):
+                f.seek(phoff + i * phentsize)
+                t, _fl, off, _va, pa, fs, _ms, _al = struct.unpack("<IIQQQQQQ", f.read(56))
+                if t == 1 and pa != 0xFFFFFFFFFFFFFFFF and pa <= CBOOT_DT_ADDR < pa + fs:
+                    f.seek(off + (CBOOT_DT_ADDR - pa))
+                    blob = f.read(CBOOT_DT_MAX)
+                    break
+    if blob[:4] != b"\xd0\x0d\xfe\xed":
+        raise RuntimeError("the bootloader's device tree is not in RAM any more (no FDT magic at 0x%x)" % CBOOT_DT_ADDR)
+    total = struct.unpack(">I", blob[4:8])[0]
+    if not 0x10000 < total <= CBOOT_DT_MAX:
+        raise RuntimeError("implausible device tree size %d" % total)
+    return blob[:total]
+
+
+def dts_of(dtb_bytes):
+    return subprocess.run(["dtc", "-q", "-I", "dtb", "-O", "dts"], input=dtb_bytes, capture_output=True, check=True).stdout.decode()
+
+
+def emc_tables_from(dts):
+    """The emc-table@N wrapper nodes (one per RAM code) below the EMC node, as text."""
+    lines = dts.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.strip() == EMC_NODE + " {")
+    depth, out, i = 0, [], start
+    for i in range(start, len(lines)):
+        l = lines[i]
+        depth += l.count("{") - l.count("}")
+        if i > start:
+            out.append(l)
+        if depth == 0:
+            break
+    body = "\n".join(out[:-1])
+    m = re.search(r"^\t\temc-table@[0-9a-f]+ \{", body, re.M)
+    if not m:
+        raise RuntimeError("no emc-table nodes in the bootloader device tree")
+    tables = body[m.start():]
+    if not re.search(r"nvidia,trained = <0x0*1>;", tables):
+        raise RuntimeError("the bootloader's tables carry no trained values")
+    return tables
+
+
+def board_labels():
+    compat = open("/proc/device-tree/compatible", "rb").read().decode(errors="replace")
+    if "p3450-0000" in compat:
+        return "cuda-a02", "tegra210-p3450-0000-nano.dtb"
+    return "cuda-b01", "tegra210-p3448-0002-p3449-0000-b00.dtb"
+
+
+def edit_extlinux(label, base_dtb, emc_dtb, default_emc):
+    s = open(EXTLINUX).read()
+    emc_label = label + "-emc"
+    if "LABEL " + emc_label not in s:
+        m = re.search(r"^LABEL %s\n(?:[ \t]+.*\n)+" % re.escape(label), s, re.M)
+        if not m:
+            raise RuntimeError("entry %s not found in extlinux.conf" % label)
+        blk = m.group(0).replace("LABEL " + label, "LABEL " + emc_label, 1)
+        blk = re.sub(r"MENU LABEL (.*?)(, CUDA.*)?\n", lambda x: "MENU LABEL %s, EMC 1600 MHz\n" % x.group(1).split(", CUDA")[0], blk, count=1)
+        blk = blk.replace("/boot/" + base_dtb, "/boot/" + emc_dtb)
+        s = s[:m.start()] + blk + "\n" + s[m.start():]
+    s = re.sub(r"^DEFAULT .*$", "DEFAULT " + (emc_label if default_emc else label), s, count=1, flags=re.M)
+    tmp = EXTLINUX + ".new"
+    open(tmp, "w").write(s)
+    os.sync()
+    os.replace(tmp, EXTLINUX)
+
+
+def install():
+    label, base = board_labels()
+    emc_dtb = base[:-4] + "-emc.dtb"
+    cboot = read_bootloader_dtb()
+    tables = emc_tables_from(dts_of(cboot))
+    base_dts = dts_of(open("/boot/" + base, "rb").read())
+    merged = base_dts + "\n&{/%s} {\n\t#address-cells = <1>;\n\t#size-cells = <0>;\n%s\n};\n" % (EMC_NODE, tables)
+    with tempfile.TemporaryDirectory() as d:
+        src, out = d + "/m.dts", d + "/m.dtb"
+        open(src, "w").write(merged)
+        subprocess.run(["dtc", "-q", "-I", "dts", "-O", "dtb", "-@", "-o", out, src], check=True, stderr=subprocess.DEVNULL)
+        chk = dts_of(open(out, "rb").read())
+        if not re.search(r"nvidia,trained = <0x0*1>;", chk) or "nvidia,carveouts" not in chk:
+            raise RuntimeError("merged device tree failed verification")
+        data = open(out, "rb").read()
+    tmp = "/boot/" + emc_dtb + ".new"
+    open(tmp, "wb").write(data)
+    os.sync()
+    os.replace(tmp, "/boot/" + emc_dtb)
+    os.makedirs(STATE, exist_ok=True)
+    open(GUARD, "w").write("0")
+    edit_extlinux(label, base, emc_dtb, True)
+    open(DONE, "w").write(emc_dtb + "\n")
+    os.sync()
+    log("memory tables installed (%s). REBOOT ONCE to run memory at 1600 MHz (about 2x faster LLM generation)." % emc_dtb)
+
+
+def rollback(why):
+    label, base = board_labels()
+    edit_extlinux(label, base, base[:-4] + "-emc.dtb", False)
+    try:
+        os.remove(GUARD)
+    except OSError:
+        pass
+    open(STATE + "/emc-disabled", "w").write(why + "\n")
+    log("ROLLED BACK to the 204 MHz boot entry: " + why)
+
+
+def cmd_boot():
+    os.makedirs(STATE, exist_ok=True)
+    if os.path.exists(STATE + "/emc-disabled"):
+        log("disabled after a failed boot (remove %s/emc-disabled to retry)" % STATE)
+        return 0
+    if booted_with_tables():
+        n = int(open(GUARD).read() or 0) if os.path.exists(GUARD) else 0
+        if n >= 1:
+            rollback("an EMC boot did not reach 'ok' (hang or reset)")
+            return 0
+        open(GUARD, "w").write(str(n + 1))
+        os.sync()
+        log("booted with EMC tables, memory clock %d Hz" % emc_rate())
+        return 0
+    if os.path.exists(DONE):
+        log("tables are installed; reboot to use them")
+        return 0
+    try:
+        install()
+    except Exception as e:  # never break the boot over a performance feature
+        log("could not set up the memory clock: %s" % e)
+    return 0
+
+
+def cmd_ok():
+    if os.path.exists(GUARD):
+        os.remove(GUARD)
+        os.sync()
+    rate = emc_rate()
+    if rate >= 1600000000:
+        log("EMC boot confirmed, memory clock %d Hz" % rate)
+    else:
+        log("boot is healthy, but the memory clock is only %d Hz (expected 1600000000): see "
+            "'journalctl -u jetson-nano-emc'" % rate)
+    return 0
+
+
+if __name__ == "__main__":
+    c = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if c == "boot":
+        sys.exit(cmd_boot())
+    if c == "ok":
+        sys.exit(cmd_ok())
+    print("emc rate: %d Hz, booted with tables: %s, installed: %s" % (emc_rate(), booted_with_tables(), os.path.exists(DONE)))

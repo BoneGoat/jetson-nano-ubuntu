@@ -1,0 +1,18 @@
+#!/bin/sh
+# The Realtek r8169 driver registers three LEDs (<ifname>-0::lan .. -2::lan) but leaves them off.
+# Drive them from the link state: LED0 link + activity, LED1 gigabit link, LED2 10/100 link.
+# The LED names carry the interface name from before it was renamed, so match with a glob.
+L=/sys/class/leds
+i=0
+while [ ! -e $(ls -d $L/*-0::lan 2>/dev/null | head -1)/trigger ] 2>/dev/null; do
+  i=$((i+1)); [ $i -gt 60 ] && { echo "eth-leds: no r8169 LEDs found" >&2; exit 0; }; sleep 1
+done
+l0=$(ls -d $L/*-0::lan | head -1); base=${l0%-0::lan}
+iface=$(ls /sys/class/net | grep -E '^(eth|en)' | head -1)
+[ -n "$iface" ] || { echo "eth-leds: no wired interface" >&2; exit 0; }
+w() { echo "$2" > "$1" 2>/dev/null || echo "eth-leds: cannot write $2 to $1" >&2; }
+for n in 0 1 2; do w $base-$n::lan/trigger netdev; w $base-$n::lan/device_name "$iface"; done
+# "link" alone is rejected by this driver: set the per-speed modes
+for m in link_10 link_100 link_1000 rx tx; do w $base-0::lan/$m 1; done
+w $base-1::lan/link_1000 1
+w $base-2::lan/link_100 1; w $base-2::lan/link_10 1

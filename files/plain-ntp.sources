@@ -1,0 +1,4 @@
+# The Nano has no battery-backed clock: it starts in 1970 or at the time of the last shutdown.
+# Ubuntu's default chrony sources use NTS, which needs valid time for its TLS handshake, so the
+# clock could never be corrected. Plain NTP has no such dependency.
+pool 2.ubuntu.pool.ntp.org iburst maxsources 4

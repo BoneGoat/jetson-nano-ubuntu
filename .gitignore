@@ -1,0 +1,7 @@
+work/
+out/
+src/
+*.img
+*.img.xz
+*.log
+__pycache__/

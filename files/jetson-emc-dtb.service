@@ -1,0 +1,13 @@
+[Unit]
+Description=Memory clock 1600 MHz: install the board's trained DRAM tables (first boot) and guard the boot that uses them
+After=local-fs.target sys-kernel-debug.mount firstboot-resize.service
+Wants=sys-kernel-debug.mount
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/jetson-nano/jetson-emc-dtb boot
+RemainAfterExit=yes
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
