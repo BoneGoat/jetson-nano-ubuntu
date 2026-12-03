@@ -59,12 +59,58 @@ USB as well as from SD): flashed, first boot, one reboot, 1600 MHz memory clock,
 | Ubuntu 26.04 server, SSH, DHCP Ethernet, `chrony` time | yes |
 | GPU driver (nvgpu), CUDA 12.9 `nvcc`, kernels for `sm_53` | yes |
 | cuBLAS subset (`nanoblas`: GEMM, batched GEMM, TRSM), `gemm_test` | passes |
-| llama.cpp on the GPU (Qwen2.5-0.5B Q4_0: 10.7 tok/s generation, 63 tok/s prompt) | yes, see [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| llama.cpp on the GPU (Qwen2.5-0.5B Q4_0: **15.1 tok/s** generation, 91 tok/s prompt at the full 921.6 MHz GPU clock; 10.6 / 63 at the 10 W profile's 614 MHz) | yes, see [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 | Memory clock at 1600 MHz (2.3x faster generation than at the bootloader's 204 MHz) | yes, see [docs/MEMORY-CLOCK.md](docs/MEMORY-CLOCK.md) |
 | First-boot resize to the card, zram swap, Ethernet LEDs, fan control with a 4-pin fan | yes |
 
 The **B01** developer kit (revision `-100`) has a boot entry inherited from the upstream project; it is
 **untested here**.
+
+## This is the server variant
+
+The image is **Ubuntu 26.04 server: headless, no desktop**. There is no display manager, no desktop
+environment and no browser, and the HDMI output is a plain text console (forced to 1280x720). The GPU is
+used for **compute (CUDA)**, not for drawing: NVIDIA's OpenGL/EGL/Vulkan userspace for this driver is not
+installed, so installing a desktop (for example `ubuntu-desktop-minimal`) would give you software rendering
+at best. That is **untested** here. The `nouveau` boot entry (open-source graphics, no CUDA) exists for
+experiments; it is untested and lacks nouveau's GPU firmware.
+
+### What is not included
+
+* **NVIDIA libraries for the Nano that CUDA 12 never had or dropped:** cuDNN, TensorRT, cuFFT, cuSOLVER,
+  DeepStream, VPI and the Jetson multimedia API. Only the cuBLAS subset in nanoblas (GEMM, batched GEMM, TRSM)
+  exists, so frameworks that need the rest (PyTorch, TensorFlow, OpenCV with CUDA) are not available as ready-made
+  packages for `sm_53` and have not been built here.
+* **Hardware video encode/decode and the camera stack** (NVENC/NVDEC, CSI cameras, ISP): no `/dev/video*` exists.
+* **Containers:** Docker/Podman and the NVIDIA container runtime are not installed and untested.
+* **Wi-Fi and Bluetooth firmware and tools:** `linux-firmware`, BlueZ and `wpa_supplicant` are not installed (only the
+  firmware the board itself needs is), see the table below.
+
+### Tested and untested, feature by feature
+
+| Feature | State |
+|---|---|
+| Boot from a **USB SSD** (final image), full first-boot flow | **tested**, works |
+| Boot from the SD card | worked with an earlier, hand-assembled version of this system during development; **the final image was never booted from an SD card** |
+| Gigabit Ethernet, DHCP, SSH, `chrony` time sync | tested, works |
+| CUDA 12.9 compiler and `sm_53` kernels, nanoblas `gemm_test` | tested, works |
+| llama.cpp (cross-built) on the GPU | tested, works ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) |
+| GPU clock up to 921.6 MHz on a 4 A supply | tested, [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| Memory clock 1600 MHz, zram swap, fan control (4-pin fan) | tested, works |
+| I2C buses (5), GPIO chips (`tegra-gpio`, `max77620-gpio`) | enumerate and `i2cdetect`/`gpioinfo` work; **header pins with attached hardware untested** |
+| SPI (`/dev/spidev*`) | **not enabled** (no device nodes) |
+| Serial console on the UART header (`ttyS0`, 115200) | configured (getty runs); **not tested with a serial adapter** |
+| HDMI text console | works at 1280x720 with the monitor attached at power-on; hot-plug and EDID do **not** work |
+| HDMI audio | the ALSA card is detected; **no sound was played** |
+| USB 3 ports, USB storage | tested (the SSD boots and runs from one) |
+| M.2 Key E: Intel AC 9260 card | its **Bluetooth part is detected** (`hci0`, via USB); its **Wi-Fi part is not detected on PCIe** and no firmware is installed; **not working, not investigated** |
+| USB device (gadget) mode, `usb0` | present, **untested** |
+| CSI camera | **not supported** (no camera stack) |
+| Suspend/resume, wake-up | **untested** |
+| Sustained load | a **16-minute** benchmark loop at the full GPU clock ran at constant speed without a reset, but the temperature (71 C CPU) was still rising when it ended and the fan stayed at 25% ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)); **hours-long load untested** |
+| B01 dev kit, 2 GB module, other carrier boards | **untested** |
+| Booting from NVMe over the M.2 slot | **not possible** (the bootloader has no NVMe driver) |
+
 
 ## What you need
 
@@ -100,6 +146,7 @@ Stages (each is one script in `scripts/`, run in a container):
 | `rootfs` | `30-rootfs.sh` | `debootstrap` Ubuntu 26.04 arm64, installs kernel, modules, NVIDIA userspace and the services in `files/` |
 | `cuda` | `40-cuda.sh` | adds CUDA 12.9.2, gcc-13 and nanoblas |
 | `image` | `50-image.sh` | partitions, formats (legacy ext4 features) and compresses `out/jetson-nano-ubuntu-26.04.img.xz` |
+| `llama` | `60-llama.sh` | **optional, not in the default set:** cross-builds llama.cpp with CUDA for `sm_53` on the PC in about 2 minutes (3 hours on the Nano), to `out/llama-cpp-sm53-aarch64.tar.zst`; needs the `rootfs` and `cuda` stages |
 
 `WORK`, `OUT` and `SRC` environment variables relocate the work, output and upstream-clone directories.
 `./build.sh clean` removes `work/`.
@@ -134,8 +181,23 @@ Boot menu (press a key on HDMI in the 5 s countdown): `cuda-a02` (default), `cud
 ```sh
 nvcc -gencode arch=compute_53,code=sm_53 -o hello hello.cu     # g++-13 is the default host compiler
 /usr/lib/nanoblas/gemm_test                                    # GEMM/TRSM against a CPU reference
-jetson-build-llama                                             # build llama.cpp with CUDA (about 3 h on the Nano)
+jetson-build-llama                                             # build llama.cpp with CUDA on the Nano (about 3 h)
 ```
+
+**llama.cpp without the 3-hour compile:** cross-build it on the PC and copy it over (about 2 minutes to build):
+
+```sh
+./build.sh llama                                        # needs the rootfs and cuda stages; builds out/llama-cpp-sm53-aarch64.tar.zst
+scp out/llama-cpp-sm53-aarch64.tar.zst ubuntu@<ip>:     # on the Nano: zstd -dc llama-cpp-sm53-aarch64.tar.zst | tar -xf -
+LD_LIBRARY_PATH=llama llama/llama-cli -m model.gguf -ngl 99
+sudo jetson-bench-llama --label full --gpu-mhz auto --bin ~/llama --models ~/models   # tokens/s with power, voltage and temperature log
+```
+
+**Use the full GPU clock on a 4 A supply:** the default profile assumes a 2 A supply and caps the GPU at 614 MHz.
+`sudo sed -i 's/^SUPPLY_W=.*/SUPPLY_W=20/' /etc/jetson-nano/power.conf && sudo systemctl restart jetson-nano-power` raises the cap
+to 921.6 MHz (**+40% llama.cpp speed**, input power rises from about 5.4 W to 7.5 W). The power daemon lowers the
+clock again by itself if the supply sags. The GPU's frequency controls (`/sys/class/devfreq/57000000.gpu`) only
+appear after the GPU is first used, so the daemon logs "no GPU devfreq device" at boot; that is normal.
 
 CUDA code must be built as `sm_53` machine code: the driver cannot JIT newer PTX, and there is no binary
 compatibility between GPU architectures on Tegra. `cuDNN`, `cuFFT`, `cuSOLVER` and `TensorRT` are not
@@ -158,9 +220,9 @@ available for this GPU with CUDA 12.
 
 ## Known limitations
 
-* **Speed.** Token generation is limited by llama.cpp's kernels on this GPU rather than by memory (a plain
-  CUDA read reaches 19.6 GB/s; generation uses 4 to 6 GB/s). Numbers and the investigation are in
-  [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+* **Speed.** Token generation follows the GPU core clock almost linearly and uses only 4 to 6 GB/s of the 19.6 GB/s
+  a plain CUDA read reaches, so llama.cpp's kernels on this GPU, not memory, are the limit. Numbers and the investigation
+  are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 * **An extra silent reset on about one warm reboot in three** (reported upstream, not fixed here).
 * **Power off halts the board but does not cut power** (upstream: the PMIC power-off is not in the device tree).
 * **HDMI hot-plug and EDID reading do not work** on mainline: the mode is forced to 1280x720@60 and the monitor
@@ -181,8 +243,10 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/10..50-*.sh` | the build stages, run inside the container |
 | `scripts/flash.sh` | writes the image to a card, with safety checks |
 | `scripts/on-board/build-llama.sh` | builds llama.cpp for the Nano (installed in the image as `jetson-build-llama`) |
+| `scripts/60-llama.sh` | optional stage: cross-builds llama.cpp on the PC |
+| `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks, troubleshooting |
+| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 

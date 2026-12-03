@@ -1,0 +1,272 @@
+{
+ "label": "614",
+ "gpu_mhz": "614.4",
+ "reps": 3,
+ "models": {
+  "Llama-3.2-1B-Instruct-Q4_K_M.gguf": {
+   "size_mib": 762.8,
+   "pp128": {
+    "tok_s": 27.99,
+    "stddev": 0.0
+   },
+   "tg32": {
+    "tok_s": 3.46,
+    "stddev": 0.0
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "gpu_max_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "mv": {
+     "min": 4912,
+     "avg": 4989.65,
+     "max": 5056
+    },
+    "ma": {
+     "min": 584,
+     "avg": 1072,
+     "max": 1368
+    },
+    "w": {
+     "min": 2.92,
+     "avg": 5.35,
+     "max": 6.8
+    },
+    "cpu-thermal": {
+     "min": 38.0,
+     "avg": 40.4,
+     "max": 42.0
+    },
+    "gpu-thermal": {
+     "min": 37.0,
+     "avg": 39.28,
+     "max": 41.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "qwen2.5-0.5b-instruct-fp16.gguf": {
+   "size_mib": 1202.1,
+   "pp128": {
+    "tok_s": 76.28,
+    "stddev": 0.05
+   },
+   "tg32": {
+    "tok_s": 3.04,
+    "stddev": 0.01
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "gpu_max_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "mv": {
+     "min": 4928,
+     "avg": 4994.43,
+     "max": 5048
+    },
+    "ma": {
+     "min": 560,
+     "avg": 1015.73,
+     "max": 1272
+    },
+    "w": {
+     "min": 2.8,
+     "avg": 5.07,
+     "max": 6.36
+    },
+    "cpu-thermal": {
+     "min": 40.5,
+     "avg": 42.04,
+     "max": 43.0
+    },
+    "gpu-thermal": {
+     "min": 39.5,
+     "avg": 40.95,
+     "max": 42.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "qwen2.5-0.5b-instruct-q4_0.gguf": {
+   "size_mib": 403.2,
+   "pp128": {
+    "tok_s": 62.83,
+    "stddev": 0.01
+   },
+   "tg32": {
+    "tok_s": 10.62,
+    "stddev": 0.01
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "gpu_max_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "mv": {
+     "min": 4904,
+     "avg": 4985.85,
+     "max": 5056
+    },
+    "ma": {
+     "min": 744,
+     "avg": 1080.62,
+     "max": 1384
+    },
+    "w": {
+     "min": 3.76,
+     "avg": 5.38,
+     "max": 6.82
+    },
+    "cpu-thermal": {
+     "min": 42.0,
+     "avg": 43.29,
+     "max": 44.5
+    },
+    "gpu-thermal": {
+     "min": 40.5,
+     "avg": 41.92,
+     "max": 43.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "qwen2.5-0.5b-instruct-q4_k_m.gguf": {
+   "size_mib": 463.0,
+   "pp128": {
+    "tok_s": 69.34,
+    "stddev": 0.03
+   },
+   "tg32": {
+    "tok_s": 8.35,
+    "stddev": 0.01
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "gpu_max_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "mv": {
+     "min": 4928,
+     "avg": 4981.66,
+     "max": 5048
+    },
+    "ma": {
+     "min": 736,
+     "avg": 1110.24,
+     "max": 1344
+    },
+    "w": {
+     "min": 3.72,
+     "avg": 5.53,
+     "max": 6.68
+    },
+    "cpu-thermal": {
+     "min": 43.0,
+     "avg": 44.11,
+     "max": 45.5
+    },
+    "gpu-thermal": {
+     "min": 41.0,
+     "avg": 42.68,
+     "max": 43.5
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "qwen2.5-0.5b-instruct-q8_0.gguf": {
+   "size_mib": 638.7,
+   "pp128": {
+    "tok_s": 69.6,
+    "stddev": 0.03
+   },
+   "tg32": {
+    "tok_s": 9.95,
+    "stddev": 0.01
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "gpu_max_mhz": {
+     "min": 614.4,
+     "avg": 614.4,
+     "max": 614.4
+    },
+    "mv": {
+     "min": 4928,
+     "avg": 4978.1,
+     "max": 5048
+    },
+    "ma": {
+     "min": 608,
+     "avg": 1118.48,
+     "max": 1552
+    },
+    "w": {
+     "min": 3.05,
+     "avg": 5.56,
+     "max": 7.65
+    },
+    "cpu-thermal": {
+     "min": 43.0,
+     "avg": 44.73,
+     "max": 46.0
+    },
+    "gpu-thermal": {
+     "min": 41.5,
+     "avg": 43.33,
+     "max": 44.5
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  }
+ }
+}

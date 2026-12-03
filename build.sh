@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build the Jetson Nano Ubuntu 26.04 SD-card image.  Usage: ./build.sh [stage ...]
 #   stages: fetch kernel nvgpu dtb rootfs cuda image   (default: all, in that order)
+#           llama      cross-build llama.cpp (CUDA, sm_53) on this PC; needs the rootfs and cuda stages; not in the default set
 #           clean      remove work/ (root-owned files, removed through Docker)
 # Env: WORK, OUT, SRC override the work, output and upstream-clone directories.
 set -euo pipefail
@@ -50,6 +51,7 @@ for s in "${stages[@]}"; do
     rootfs) docker build -q -t $IMG "$HERE/docker" >/dev/null; need_binfmt; run 30-rootfs.sh priv ;;
     cuda)   need_binfmt; run 40-cuda.sh priv ;;
     image)  run 50-image.sh priv ;;
+    llama)  docker build -q -t $IMG "$HERE/docker" >/dev/null; run 60-llama.sh ;;
     *) die "unknown stage '$s'" ;;
   esac
 done

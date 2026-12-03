@@ -1,24 +1,87 @@
 # LLM inference benchmarks (llama.cpp, CUDA, Jetson Nano 4 GB)
 
 Measured on a Jetson Nano Developer Kit A02 running this image (kernel 7.2.11, nvgpu R36 port,
-CUDA 12.9.2, nanoblas), 2026-12-01. GPU 537 to 614 MHz (the 10 W supply profile caps it at 614 MHz),
-CPU governor `performance` at 1479 MHz, 4-pin PWM fan under automatic control, board at 40 to 45 C.
+CUDA 12.9.2, nanoblas), booted from a USB SSD, memory clock 1600 MHz, 5 V 4 A barrel-jack supply, CPU governor
+`performance` at 1479 MHz, 4-pin PWM fan under automatic control. The first set of numbers is from 2026-12-01
+(GPU held at 537 to 614 MHz by the 10 W profile), the clock comparison below from 2026-12-03.
 
-llama.cpp `c82b798`, built for `sm_53` (`-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=53`); the compile
-takes about 3 h on the Nano itself.
+llama.cpp `c82b798`, built for `sm_53` (`-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=53`). **It is now cross-built on
+a PC** (`./build.sh llama`, about 2 minutes on 14 cores; the same compile took about 3 hours on the Nano itself,
+`jetson-build-llama`). The cross-built binary reproduces the on-Nano numbers: the 614 MHz rows below match the
+2026-12-01 results of the Nano-built binary within about 2%. The GGUF files were downloaded again for this run (Qwen's
+and bartowski's published quantisations) and differ from the earlier ones by a few MiB.
 
-## Results: all layers on the GPU, memory at 1600 MHz (`llama-bench -p 128 -n 32 -r 2`, tokens/s)
+## Results: GPU clock 614 MHz against 921.6 MHz (`jetson-bench-llama`, `llama-bench -ngl 99 -p 128 -n 32 -r 3`, tokens/s)
+
+With a 4 A supply set `SUPPLY_W=20` in `/etc/jetson-nano/power.conf` (the default `SUPPLY_W=10` caps the GPU at
+614 MHz); the clock was pinned for each run by setting the devfreq `min_freq`. Order of the runs: 614, 921.6,
+automatic, 614 again.
+
+| Model (GGUF) | Size | pp128 @614 | pp128 @921.6 | gain | tg32 @614 | tg32 @921.6 | gain |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct Q4_K_M | 463 MiB | 69.3 | 99.6 | **+44%** | 8.35 | 11.81 | **+41%** |
+| Qwen2.5-0.5B-Instruct Q4_0 | 403 MiB | 62.8 | 90.6 | **+44%** | 10.62 | 15.14 | **+43%** |
+| Qwen2.5-0.5B-Instruct Q8_0 | 639 MiB | 69.6 | 100.7 | **+45%** | 9.95 | 13.87 | **+39%** |
+| Qwen2.5-0.5B-Instruct F16 | 1202 MiB | 76.3 | 106.4 | **+39%** | 3.04 | 4.38 | **+44%** |
+| Llama-3.2-1B-Instruct Q4_K_M | 763 MiB | 28.0 | 40.4 | **+44%** | 3.46 | 5.04 | **+46%** |
+
+The prompt and generation speed rise by 39 to 46% for a 50% higher GPU clock: **the GPU clock is the main limit at
+these clocks**, so 921.6 MHz is worth enabling on a 4 A supply.
+
+What the board did meanwhile (from the sampler in `jetson-bench-llama`, twice a second, five models each):
+
+| | 614.4 MHz | 921.6 MHz (pinned) | automatic (cap 921.6) |
+|---|---|---|---|
+| GPU clock during the runs (mean of the five) | 614 MHz | 922 MHz | 846 MHz |
+| 5 V input power (mean of the five) | 5.4 W | 7.5 W | 7.7 W |
+| 5 V input power (highest sample) | 7.7 W | 11.1 W | 10.7 W |
+| lowest input voltage | 4904 mV | 4776 mV | 4784 mV |
+| GPU temperature (peak) | 44.5 C | 52.0 C | 54.0 C |
+| CPU temperature (peak) | 46.0 C | 52.5 C | 55.5 C |
+| fan PWM (peak, of 255) | 64 | 64 | 64 |
+
+* The power daemon never lowered a cap during these runs (the GPU cap stayed at the profile maximum). The lowest
+  input voltage, 4776 mV, is close to its 4750 mV threshold for the 20 W profile: a weaker or longer supply cable
+  would make it step the clock down, which is what it is for.
+* **Running the governor on its own (`simple_ondemand`, cap 921.6 MHz) gives the same speed as pinning 921.6 MHz**
+  (within 1%), so there is no need to pin the clock: it averages 846 MHz because the load comes in bursts.
+* A second 614 MHz run at the end gave the same numbers as the first (within 0.5%): no thermal or other drift
+  within the session.
+* The raw data, including every sampler summary, is in [docs/results/](results/).
+
+### Sustained load: 16 minutes at the full GPU clock (4 rounds of the whole benchmark, automatic governor)
+
+| Round | Q4_0 generation | GPU / CPU peak temperature | lowest input voltage | highest input power sample | fan PWM (of 255) |
+|---|---|---|---|---|---|
+| 1 | 15.15 tok/s | 55.5 / 56.5 C | 4768 mV | 11.1 W | 64 |
+| 2 | 15.13 | 61.0 / 62.5 C | 4752 mV | 11.4 W | 64 |
+| 3 | 15.14 | 65.5 / 66.5 C | 4736 mV | 11.8 W | 64 |
+| 4 | 15.13 | 69.0 / 71.0 C | 4728 mV | 11.9 W | 64 |
+
+* **Speed did not fall** over the 16 minutes and no round lowered the GPU cap; no reset, no nvgpu error or timeout
+  in `dmesg`.
+* **Temperature did not level off** within the 16 minutes (it rose about 4 C per round, from 43 C at the start): this
+  is not a steady-state measurement. The kernel's thermal trip points are far higher (96.5 C and up), but a longer test
+  with the same heatsink is needed before calling it safe for continuous use.
+* **The fan stayed at PWM 64 of 255 (about 25%)** even at 70 C. The curve is the upstream device tree's; a more
+  aggressive curve is untested.
+* The input voltage fell to 4728 mV under load (idle 5.08 V), just below the power daemon's 4750 mV threshold for the
+  20 W profile, and the daemon did not step the clock down: its rule needs the condition for 3 consecutive readings
+  (150 ms), so these dips were shorter. A supply cable or connector with lower resistance would leave more margin.
+* Raw data: [docs/results/](results/) (`llama-bench-soak1.json` .. `soak4.json`).
+
+### Earlier results (2026-12-01, GPU held at 537 to 614 MHz, memory at 1600 MHz)
 
 | Model (GGUF) | Size | Prompt (pp128) | Generation (tg32) |
 |---|---|---|---|
 | Qwen2.5-0.5B-Instruct Q4_K_M | 463 MiB | 69.4 | 8.4 |
-| Qwen2.5-0.5B-Instruct Q4_0 | 403 MiB | 62.8 | **10.7** |
+| Qwen2.5-0.5B-Instruct Q4_0 | 403 MiB | 62.8 | 10.7 |
 | Qwen2.5-0.5B-Instruct Q8_0 | 639 MiB | 69.6 | 10.0 |
 | Qwen2.5-0.5B-Instruct F16 | 1.17 GiB | 76.3 | 3.1 |
 | Llama-3.2-1B-Instruct Q4_K_M | 763 MiB | 28.1 | 3.5 |
 
 `llama-completion -ngl 99 -n 64 --temp 0` on Qwen2.5-0.5B Q4_K_M gives coherent text, identical
-before and after the memory clock change, at 8.34 tok/s generation.
+before and after the memory clock change.
 
 ## The memory clock is the biggest lever
 
@@ -37,15 +100,18 @@ How it works is in [docs/MEMORY-CLOCK.md](MEMORY-CLOCK.md).
 
 ## What limits speed now
 
-A plain CUDA streaming-read kernel reaches **19.6 GB/s** (copy 17.0 GB/s read+write; the theoretical
-maximum is 25.6 GB/s), so the hardware and the memory clock are fine. Kernel launches cost about
-26 us each (57 to 85 us for launch plus synchronise), which is not the limit either. Yet token
-generation moves only 4 to 6 GB/s of weights. Pinning the GPU at 614 MHz changed nothing.
+A plain CUDA streaming-read kernel reached **19.6 GB/s** (measured earlier, with the GPU at 537 to 614 MHz; copy 17.0 GB/s read+write; the
+theoretical maximum is 25.6 GB/s), yet token generation moves only 4 to 6 GB/s of weights. Kernel launches cost
+about 26 us each, which is not the limit either. What the 2026-12-03 runs add: **speed follows the GPU core clock
+almost linearly** (+39 to +46% for +50%), for every quantisation including F16. At these clocks, then, llama.cpp's
+kernels on this GPU are bound by GPU clock rate (execution and latency, not DRAM bandwidth). Together with the memory
+clock result above, both clocks matter and neither alone is enough.
 
-Different weight formats all land in the same 3 to 6 GB/s range (Q4_0, Q8_0 and F16 included), so it is
-not one slow kernel. The cause is not yet identified; candidates are the software `dp4a` that sm_53
-lacks (quantised kernels) and per-operation overheads for these small matrices. Profiling needs a
-tool that supports Maxwell (nsys/ncu do not), so it was not pursued. Open item.
+A statement in the first version of this file ("pinning the GPU at 614 MHz changed nothing") was **wrong as a general
+claim**: that test could not show an effect because the 10 W cap kept the GPU between 537 and 614 MHz in both cases.
+
+Not investigated: the software `dp4a` that `sm_53` lacks (quantised kernels) and per-operation overheads for these
+small matrices as further causes. Profiling needs a tool that supports Maxwell (nsys/ncu do not). Open item.
 
 ## Problems found and fixed
 
@@ -57,6 +123,7 @@ tool that supports Maxwell (nsys/ncu do not), so it was not pursued. Open item.
    "the launch timed out and was terminated". Llama-3.2-1B at batch 128 hit it; batch 32 and
    Qwen2.5-0.5B did not. `files/nvgpu-watchdog.service` raises the limit to 60 s at boot.
 3. **Memory clock stuck at 204 MHz** (above).
+4. **GPU limited to 614 MHz by the default 10 W profile.** Set `SUPPLY_W=20` for a 4 A supply (+40% speed).
 
 ## Not available
 

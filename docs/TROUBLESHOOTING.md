@@ -80,3 +80,19 @@ power-on. Change the mode in `/boot/extlinux/extlinux.conf`.
 The header is 5 V, 4-pin (GND, 5 V, tach, PWM). A **4-pin PWM fan** is controlled automatically (starts at
 38 C, three speed steps). A **3-wire fan** has no PWM input and always runs at full speed. The kernel does not
 read the tach wire, so there is no RPM value.
+
+## "power-limit: no GPU devfreq device: GPU cap not applied" in the journal
+
+Normal. The GPU's devfreq node (`/sys/class/devfreq/57000000.gpu`, where the clock caps live) only appears once the GPU
+is first used (run any CUDA program, for example `/usr/lib/nanoblas/gemm_test`). The daemon picks it up then, and a udev
+rule applies the cap the moment the node appears.
+
+## llama.cpp built for the PC runs nothing on the Nano / "cannot open shared object"
+
+Use the cross-built tarball (`./build.sh llama`), unpack it and run with `LD_LIBRARY_PATH=<dir>`; the binaries look for
+CUDA in `/opt/cuda/lib64`. A llama.cpp built without `-DGGML_CUDA_NO_VMM=ON` fails with "resource already mapped".
+
+## `llama-completion` hangs in a script or over SSH
+
+It waits for input on stdin: add `-no-cnv </dev/null`.
+

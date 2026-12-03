@@ -35,7 +35,7 @@ ch apt-get install -y --no-install-recommends \
   ubuntu-server-minimal systemd-sysv systemd-resolved udev initramfs-tools kmod \
   openssh-server netplan.io sudo iproute2 iputils-ping curl wget nano less \
   e2fsprogs parted cloud-guest-utils u-boot-tools zstd locales tzdata \
-  chrony systemd-zram-generator device-tree-compiler python3
+  chrony systemd-zram-generator device-tree-compiler python3 i2c-tools gpiod
 
 # --- firmware not in the kernel image: Tegra USB (the XHCI driver is built in and needs it before root is mounted) and the
 #     Realtek NIC. Pinned; if kernel.org's linux-firmware moves on the checksum fails and needs updating here.
@@ -131,11 +131,14 @@ rm -f "$R/etc/chrony/sources.d/ubuntu-ntp-pools.sources"
 install -Dm644 $F/zram-generator.conf "$R/etc/systemd/zram-generator.conf"
 install -Dm644 $F/99-zram.conf "$R/etc/sysctl.d/99-zram.conf"
 install -Dm644 $F/zram.modules-load.conf "$R/etc/modules-load.d/zram.conf"
+install -Dm644 $F/i2c-dev.modules-load.conf "$R/etc/modules-load.d/i2c-dev.conf"
+install -Dm644 $F/power.conf "$R/etc/jetson-nano/power.conf"      # SUPPLY_W=10 (safe default), documented
 # first-boot resize, Ethernet LEDs, GPU watchdog, memory clock
 install -d "$R/usr/lib/jetson-nano"
 install -m755 $F/firstboot-resize $F/eth-leds $F/jetson-emc-dtb "$R/usr/lib/jetson-nano/"
 for u in firstboot-resize eth-leds nvgpu-watchdog jetson-emc-dtb jetson-emc-ok; do install -Dm644 $F/$u.service "$R/usr/lib/systemd/system/$u.service"; done
 install -m755 /repo/scripts/on-board/build-llama.sh "$R/usr/local/bin/jetson-build-llama"
+install -m755 /repo/scripts/on-board/bench-llama.py "$R/usr/local/bin/jetson-bench-llama"
 ch systemctl enable ssh systemd-networkd systemd-resolved chrony serial-getty@ttyS0.service \
   firstboot-resize.service eth-leds.service nvgpu-watchdog.service jetson-emc-dtb.service jetson-emc-ok.service
 ch locale-gen en_US.UTF-8 >/dev/null 2>&1 || true
