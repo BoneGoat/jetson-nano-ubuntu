@@ -83,7 +83,7 @@ experiments; it is untested and lacks nouveau's GPU firmware.
   ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)): NVIDIA's cuFFT 11.4 works when added by hand (not installed by the
   image), while its cuRAND, cuSPARSE, cuSOLVER, cuDNN and real cuBLAS do not run on this driver. Frameworks that need
   them (PyTorch, TensorFlow, OpenCV with CUDA) are not available as ready-made packages for `sm_53` and have not been built here.
-* **Hardware video encode/decode and the camera stack** (NVENC/NVDEC, CSI cameras, ISP): no `/dev/video*` exists.
+* **Hardware video encode/decode and the camera stack** (NVENC/NVDEC, CSI cameras, ISP): no `/dev/video*` exists. A first NVDEC decode test hung the board; details in [docs/VIDEO-CAMERA.md](docs/VIDEO-CAMERA.md).
 * **Containers:** Docker/Podman and the NVIDIA container runtime are not installed and untested.
 * **Wi-Fi and Bluetooth firmware and tools:** `linux-firmware`, BlueZ and `wpa_supplicant` are not installed (only the
   firmware the board itself needs is). Ubuntu's `.zst` firmware also needs `jetson-firmware-unzst` because this kernel only
@@ -109,7 +109,7 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 | USB 3 ports, USB storage | tested (the SSD boots and runs from one) |
 | M.2 Key E: Intel AC 9260 card | **Bluetooth: the controller comes up** with Intel's firmware (needs `linux-firmware-intel-wireless`, BlueZ and `jetson-firmware-unzst`; the radio was not tested, no devices seen in a 15 s scan, antenna unknown). **Wi-Fi: not working**: the PCIe link comes up but the card is missing at boot, and after a rescan its registers cannot be read. Details in [docs/M2-WIFI.md](docs/M2-WIFI.md) |
 | USB device (gadget) mode, `usb0` | present, **untested** |
-| CSI camera | **not supported** (no camera stack) |
+| CSI camera | **not supported** (kernel driver off, no sensor in the device tree; [docs/VIDEO-CAMERA.md](docs/VIDEO-CAMERA.md)) |
 | Suspend/resume, wake-up | **untested** |
 | Sustained load | a **16-minute** benchmark loop at the full GPU clock ran at constant speed without a reset, but the temperature (71 C CPU) was still rising when it ended and the fan stayed at 25% ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)); **hours-long load untested** |
 | B01 dev kit, 2 GB module, other carrier boards | **untested** |
@@ -256,7 +256,7 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, speech recognition, troubleshooting |
+| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, video and camera, speech recognition, troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 
