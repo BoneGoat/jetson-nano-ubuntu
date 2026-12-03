@@ -11,7 +11,7 @@ output with it yet.** Raw output: [results/graphics-test.txt](results/graphics-t
 | Vulkan instance, device, queues | `NVIDIA Tegra X1 (nvgpu)`, Vulkan 1.3.251, graphics+compute queue, 3.8 GB heap |
 | Vulkan compute (SPIR-V shader, 4M floats) | all results correct |
 
-**Not tested:** Vulkan graphics pipelines and rendering, performance, shader-heavy applications, X11/Wayland.
+**Not tested:** Vulkan graphics pipelines (also no Vulkan display test), and rendering, performance, shader-heavy applications, X11/Wayland.
 
 ## How it is enabled in the image
 
@@ -32,9 +32,25 @@ have. The HDMI output here is the mainline `tegra-drm` driver. So Vulkan `VK_KHR
 NVIDIA's X driver and `vulkaninfo` (which enumerates display planes) fail with `failed to open '/dev/tegra_dc_ctrl'`.
 Rendering to pbuffers, EGL surfaceless contexts and Vulkan offscreen work.
 
-Possible ways to put pixels on the screen, **none tried**: render off-screen, read back, and copy into a `tegra-drm`
-dumb buffer (CPU copy, costs speed); or find out whether a buffer can be shared between nvmap and `tegra-drm`.
-The alternative, Mesa's `nouveau` (NVK) driver, would replace nvgpu (no CUDA) and is untested.
+### Display experiments (2026-12-03, **no monitor connected**, so only return codes and timings, nothing seen on screen)
+
+`tests/graphics/kms.c` renders with OpenGL ES on the GPU and tries three ways to hand the picture to `tegra-drm`
+(raw output in [results/graphics-test.txt](results/graphics-test.txt)):
+
+| Way | Result |
+|---|---|
+| Render, `glReadPixels`, CPU copy into a dumb buffer, `drmModeSetCrtc` | **works** (all calls succeed), 27 fps at 1280x720 with an unoptimised copy loop. Not verified on a screen |
+| Export the GL texture as a dma-buf, import it into `tegra-drm`, scan it out (zero copy) | export, PRIME import and `AddFB2` succeed, **`drmModeSetCrtc` fails with EINVAL**: the GPU picked the NVIDIA block-linear modifier `0x3000000008db014`, whose kind (0xdb) is a *compressed* one the display cannot read. The display accepts linear and block-linear kinds 0 and 254 (`modetest -p`) |
+| Allocate the buffer in `tegra-drm`, import it into EGL, render into it | `eglCreateImage` succeeds, but binding it as texture or renderbuffer gives `GL_INVALID_OPERATION`: the GPU driver does not render into it |
+
+So **display output is possible through a CPU copy; zero copy is not yet**. The one untried zero-copy route: create
+the image in Vulkan with `VK_EXT_image_drm_format_modifier`, restricting the modifier list to what the display
+accepts (linear or kind 0/254), export it with `VK_EXT_external_memory_dma_buf`, and scan that out. The GPU may or may not
+be able to render in those layouts. The alternative, Mesa's `nouveau` (NVK) driver, would replace nvgpu (no CUDA) and
+is untested.
+
+A desktop or compositor on top of this would also need either a custom EGL/Wayland integration or a way to
+hand frames to `tegra-drm` per frame; nothing like that exists here yet.
 
 ## Try it
 
@@ -45,6 +61,8 @@ The alternative, Mesa's `nouveau` (NVK) driver, would replace nvgpu (no CUDA) an
     glslangValidator -V add.comp -o add.spv
     gcc vkdev.c -o vkdev -lvulkan && ./vkdev
     gcc vkc.c -o vkc -lvulkan && ./vkc      # run in the directory holding add.spv
+    sudo apt install libdrm-dev && gcc kms.c -o kms $(pkg-config --cflags --libs libdrm) -lEGL -lGLESv2
+    sudo ./kms copy 300 10                  # copy | dmabuf | import; frames, seconds to hold the picture
 
 `egl.c` uses the first EGL device; if it picks Mesa's, `init fail` is printed and `EGL_PLATFORM_DEVICE` index 0 must be
 changed. The `nvdc: failed to open '/dev/tegra_dc_ctrl'` lines on stderr are expected.

@@ -28,3 +28,19 @@ vulkaninfo (any run that enumerates display planes), Vulkan KHR_display, anythin
   ERROR vkGetPhysicalDeviceDisplayPlanePropertiesKHR failed with ERROR_INITIALIZATION_FAILED
 The shipped nvidia_icd.json names libGLX_nvidia.so.0, which does not export a working vkCreateInstance
 (loader: "Could not get 'vkCreateInstance' via 'vk_icdGetInstanceProcAddr'"); libEGL_nvidia.so.0 does.
+
+== display output tests (tests/graphics/kms.c, run as root on the 2026-12-03 board; NO MONITOR WAS CONNECTED, the HDMI
+   connector reads "connected" only because the image forces it on, so nothing was seen on a screen; only return codes
+   and timings are recorded)
+EGL display extensions include EGL_EXT_output_drm, EGL_MESA_image_dma_buf_export, EGL_EXT_image_dma_buf_import;
+Vulkan device has VK_EXT_external_memory_dma_buf, VK_EXT_image_drm_format_modifier.
+tegra-drm planes accept AB24 etc. with LINEAR or NVIDIA_BLOCK_LINEAR_2D (KIND 0 or 254, no compression).
+
+mode "copy"   (GL render -> glReadPixels -> CPU swizzle into a dumb buffer -> drmModeSetCrtc)
+  drmModeSetCrtc=0 (ok); 300 frames in 10.97 s = 27.3 fps at 1280x720 (unoptimised CPU loop, GPU idle most of the time)
+mode "dmabuf" (GL texture -> eglExportDMABUFImageMESA -> drmPrimeFDToHandle -> drmModeAddFB2 -> drmModeSetCrtc)
+  export: fourcc AB24, modifier 0x3000000008db014 (NVIDIA block-linear, KIND 0xdb, COMPRESSED)
+  drmPrimeFDToHandle=0, drmModeAddFB2=0, drmModeSetCrtc=-22 (Invalid argument): the display cannot scan out a compressed kind
+mode "import" (tegra-drm dumb buffer -> prime fd -> eglCreateImage(EGL_LINUX_DMA_BUF_EXT) -> render target)
+  eglCreateImage ok, but glEGLImageTargetTexture2DOES and glEGLImageTargetRenderbufferStorageOES give GL_INVALID_OPERATION
+  (0x502), framebuffer incomplete (0x8cd6); the GPU driver will not render into a buffer allocated by tegra-drm

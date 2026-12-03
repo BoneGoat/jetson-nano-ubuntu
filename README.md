@@ -71,8 +71,8 @@ The **B01** developer kit (revision `-100`) has a boot entry inherited from the 
 The image is **Ubuntu 26.04 server: headless, no desktop**. There is no display manager, no desktop
 environment and no browser, and the HDMI output is a plain text console (forced to 1280x720). The GPU is
 used for **compute (CUDA)**. NVIDIA's OpenGL 4.6 / OpenGL ES 3.2 / Vulkan 1.3 userspace is installed and works
-**off-screen** on the GPU (tested with small programs, [docs/GRAPHICS.md](docs/GRAPHICS.md)), but it cannot draw to the
-HDMI output (NVIDIA's display driver is not in the mainline kernel), so a desktop (for example `ubuntu-desktop-minimal`)
+**off-screen** on the GPU (tested with small programs, [docs/GRAPHICS.md](docs/GRAPHICS.md)), but only a CPU copy can reach the
+HDMI output (NVIDIA's display driver is not in the mainline kernel; see docs/GRAPHICS.md), so a desktop (for example `ubuntu-desktop-minimal`)
 would render in software. That is **untested** here. The `nouveau` boot entry (open-source graphics, no CUDA) exists for
 experiments; it is untested and lacks nouveau's GPU firmware.
 
