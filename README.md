@@ -70,9 +70,10 @@ The **B01** developer kit (revision `-100`) has a boot entry inherited from the 
 
 The image is **Ubuntu 26.04 server: headless, no desktop**. There is no display manager, no desktop
 environment and no browser, and the HDMI output is a plain text console (forced to 1280x720). The GPU is
-used for **compute (CUDA)**, not for drawing: NVIDIA's OpenGL/EGL/Vulkan userspace for this driver is not
-installed, so installing a desktop (for example `ubuntu-desktop-minimal`) would give you software rendering
-at best. That is **untested** here. The `nouveau` boot entry (open-source graphics, no CUDA) exists for
+used for **compute (CUDA)**. NVIDIA's OpenGL 4.6 / OpenGL ES 3.2 / Vulkan 1.3 userspace is installed and works
+**off-screen** on the GPU (tested with small programs, [docs/GRAPHICS.md](docs/GRAPHICS.md)), but it cannot draw to the
+HDMI output (NVIDIA's display driver is not in the mainline kernel), so a desktop (for example `ubuntu-desktop-minimal`)
+would render in software. That is **untested** here. The `nouveau` boot entry (open-source graphics, no CUDA) exists for
 experiments; it is untested and lacks nouveau's GPU firmware.
 
 ### What is not included
@@ -97,6 +98,7 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 | Gigabit Ethernet, DHCP, SSH, `chrony` time sync | tested, works |
 | CUDA 12.9 compiler and `sm_53` kernels, nanoblas `gemm_test` | tested, works |
 | llama.cpp (cross-built) on the GPU | tested, works ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) |
+| OpenGL 4.6, OpenGL ES 3.2, Vulkan 1.3 on the GPU | **off-screen only**, small tests; no output to HDMI ([docs/GRAPHICS.md](docs/GRAPHICS.md)); the image build with the JSON files is not booted yet |
 | GPU clock up to 921.6 MHz on a 4 A supply | tested, [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 | Memory clock 1600 MHz, zram swap, fan control (4-pin fan) | tested, works |
 | I2C buses (5), GPIO chips (`tegra-gpio`, `max77620-gpio`) | enumerate and `i2cdetect`/`gpioinfo` work; **header pins with attached hardware untested** |
@@ -248,12 +250,13 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/on-board/build-llama.sh` | builds llama.cpp for the Nano (installed in the image as `jetson-build-llama`) |
 | `scripts/60-llama.sh` | optional stage: cross-builds llama.cpp on the PC |
 | `files/nanoblas-ext/`, `tests/nanoblas-ext/` | extension of nanoblas (more cuBLAS and cuBLASLt functions) and its test, built by `40-cuda.sh` |
+| `tests/graphics/`, `files/graphics/` | EGL/OpenGL/Vulkan test programs and the two JSON files that enable NVIDIA's drivers ([docs/GRAPHICS.md](docs/GRAPHICS.md)) |
 | `tests/cuda-libs/` | small programs that test NVIDIA's CUDA libraries on the Nano ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)) |
 | `scripts/70-nemo-speech.sh` | optional stage (`./build.sh asr`): cross-builds NVIDIA's NeMo-Speech.cpp (Parakeet speech recognition, CUDA `sm_53`) on the PC, see [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md) |
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, speech recognition, troubleshooting |
+| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, speech recognition, troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 

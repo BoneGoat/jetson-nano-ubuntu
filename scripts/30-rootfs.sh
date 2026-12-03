@@ -35,7 +35,8 @@ ch apt-get install -y --no-install-recommends \
   ubuntu-server-minimal systemd-sysv systemd-resolved udev initramfs-tools kmod \
   openssh-server netplan.io sudo iproute2 iputils-ping curl wget nano less \
   e2fsprogs parted cloud-guest-utils u-boot-tools zstd locales tzdata \
-  chrony systemd-zram-generator device-tree-compiler python3 i2c-tools gpiod
+  chrony systemd-zram-generator device-tree-compiler python3 i2c-tools gpiod \
+  libegl1 libgles2 libgl1 libvulkan1
 
 # --- firmware not in the kernel image: Tegra USB (the XHCI driver is built in and needs it before root is mounted) and the
 #     Realtek NIC. Pinned; if kernel.org's linux-firmware moves on the checksum fails and needs updating here.
@@ -107,6 +108,10 @@ for p in core cuda 3d-core; do
 done
 rm -f "$L/ld.so.conf" "$L/nvidia.json" "$L/nvidia_icd.json"
 echo /usr/lib/nvidia-l4t > "$R/etc/ld.so.conf.d/nvidia-l4t.conf"
+# EGL/OpenGL/Vulkan: NVIDIA's own JSON files point at the wrong library for Vulkan and at paths this image does not use.
+# The Vulkan driver is exported by libEGL_nvidia (libGLX_nvidia is not a usable Vulkan ICD here); see docs/GRAPHICS.md.
+install -Dm644 /repo/files/graphics/10_nvidia.json "$R/usr/share/glvnd/egl_vendor.d/10_nvidia.json"
+install -Dm644 /repo/files/graphics/nvidia_icd.json "$R/usr/share/vulkan/icd.d/nvidia_icd.json"
 # GM20B GPU firmware from L4T R32.7.6 (real files; the package ships symlinks)
 FV=32.7.6-20241104234540
 f=$(fetch https://repo.download.nvidia.com/jetson/t210/pool/main/n/nvidia-l4t-firmware/nvidia-l4t-firmware_${FV}_arm64.deb 0404d7ddea8eda64c492f2c4e329c1f92a346d927eaa6926ec47233e70069eff)
