@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.10)
+project(ncnn-zmq-detector CXX)
+set(CMAKE_CXX_STANDARD 17)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(ncnn REQUIRED)            # -Dncnn_DIR=<prefix>/lib/cmake/ncnn
+find_package(nlohmann_json REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZMQ REQUIRED libzmq)
+add_executable(ncnn-zmq-detector ncnn-zmq-detector.cpp)
+target_include_directories(ncnn-zmq-detector PRIVATE ${ZMQ_INCLUDE_DIRS})
+target_link_libraries(ncnn-zmq-detector ncnn nlohmann_json::nlohmann_json ${ZMQ_LIBRARIES})

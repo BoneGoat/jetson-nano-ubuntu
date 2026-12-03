@@ -1,0 +1,12 @@
+[Unit]
+Description=ncnn (Vulkan GPU) object detector for Frigate's zmq detector
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/ncnn-zmq-detector --model /usr/local/share/ncnn-detector/yolo11n.ncnn --size 320 --endpoint tcp://127.0.0.1:5555
+DynamicUser=yes
+SupplementaryGroups=video render
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

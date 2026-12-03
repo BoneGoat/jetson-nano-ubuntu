@@ -250,13 +250,14 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/on-board/build-llama.sh` | builds llama.cpp for the Nano (installed in the image as `jetson-build-llama`) |
 | `scripts/60-llama.sh` | optional stage: cross-builds llama.cpp on the PC |
 | `files/nanoblas-ext/`, `tests/nanoblas-ext/` | extension of nanoblas (more cuBLAS and cuBLASLt functions) and its test, built by `40-cuda.sh` |
+| `files/ncnn-detector/` | GPU object-detection server for Frigate's `zmq` detector (ncnn on Vulkan), see [docs/FRIGATE.md](docs/FRIGATE.md) |
 | `tests/graphics/`, `files/graphics/` | EGL/OpenGL/Vulkan test programs and the two JSON files that enable NVIDIA's drivers ([docs/GRAPHICS.md](docs/GRAPHICS.md)) |
 | `tests/cuda-libs/` | small programs that test NVIDIA's CUDA libraries on the Nano ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)) |
 | `scripts/70-nemo-speech.sh` | optional stage (`./build.sh asr`): cross-builds NVIDIA's NeMo-Speech.cpp (Parakeet speech recognition, CUDA `sm_53`) on the PC, see [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md) |
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, video and camera, speech recognition, troubleshooting |
+| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, video and camera, Frigate, speech recognition, troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 

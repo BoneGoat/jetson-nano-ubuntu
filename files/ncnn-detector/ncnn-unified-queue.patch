@@ -1,0 +1,12 @@
+diff --git a/src/gpu.cpp b/src/gpu.cpp
+index dad60b9..4645b53 100644
+--- a/src/gpu.cpp
++++ b/src/gpu.cpp
+@@ -678,6 +678,7 @@ void GpuInfoPrivate::query_queue_properties()
+ 
+     compute_queue_family_index = find_device_compute_queue(queueFamilyProperties);
+     transfer_queue_family_index = find_device_transfer_queue(queueFamilyProperties);
++    if (getenv("NCNN_FORCE_UNIFIED_QUEUE")) transfer_queue_family_index = compute_queue_family_index; // experiment: nvgpu cannot create the copy-engine queue family
+ 
+     compute_queue_count = queueFamilyProperties[compute_queue_family_index].queueCount;
+     transfer_queue_count = queueFamilyProperties[transfer_queue_family_index].queueCount;

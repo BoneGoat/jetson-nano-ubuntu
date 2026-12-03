@@ -1,0 +1,16 @@
+ncnn benchncnn (loop 4, ms per frame), Jetson Nano A02, 2026-12-03. ncnn built with Vulkan, unified-queue patch for the GPU runs.
+CPU: 4 threads. GPU: NVIDIA Tegra X1 (nvgpu) through Vulkan, 1 CPU thread.
+model                CPU(4t)   GPU
+squeezenet             96.97    32.62
+mobilenet_v2          114.18    40.72
+squeezenet_ssd        295.50   112.55
+mobilenet_ssd         237.94    96.14
+mobilenet_ssd_int8    129.43    72.41
+mobilenet_yolo        513.91   188.90
+mobilenetv2_yolov3    347.34   122.54
+yolov4-tiny           479.37   182.07
+nanodet_m             144.41    78.07
+yolo-fastest-1.1       83.65    40.03
+yolo-fastestv2         65.96    34.64
+Without the patch the GPU run fails: "vkCreateDevice failed -4" (queue in the transfer-only queue family), and ncnn falls back to the CPU.
+GPU-only models (not in the CPU run): resnet50 199.15, googlenet 92.49, efficientnet_b0 74.69, FastestDet 34.18, vision_transformer 1044.15
