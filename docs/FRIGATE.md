@@ -24,7 +24,7 @@ array `{class, score, ymin, xmin, ymax, xmax}` (0..1).
   family fails, with nothing in `dmesg`. The patch makes ncnn use the compute family for transfers (ncnn's single-family mode).
   Other Vulkan programs that ask for a dedicated transfer queue will probably fail the same way.
 * Build and install: `files/ncnn-detector/build.sh` (needs `cmake g++ git libvulkan-dev libzmq3-dev nlohmann-json3-dev`);
-  it installs `/usr/local/bin/ncnn-zmq-detector`, the model, and `ncnn-zmq-detector.service` (not enabled by default).
+  it installs `/usr/local/bin/ncnn-zmq-detector`, the model, and `ncnn-zmq-detector.service` (not enabled by default). **`build.sh` itself has not been run end to end**: the same steps were done by hand on the board and the service was tested from those files.
 * `test_client.py` imitates Frigate's side of the protocol (handshake, frames) for testing.
 
 ### Measurements (YOLO11n at 320x320, one test photo with a bus and four people)
