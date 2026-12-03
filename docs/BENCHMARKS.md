@@ -70,6 +70,40 @@ What the board did meanwhile (from the sampler in `jetson-bench-llama`, twice a 
   (150 ms), so these dips were shorter. A supply cable or connector with lower resistance would leave more margin.
 * Raw data: [docs/results/](results/) (`llama-bench-soak1.json` .. `soak4.json`).
 
+### Newer models: Qwen3.5, Gemma 4, EmbeddingGemma (2026-12-03)
+
+Qwen3.5, Gemma 4 and EmbeddingGemma 2 are newer than the pinned llama.cpp `c82b798`, so this run used the
+current master, **`c1d374661`** (build 12957), cross-built the same way (the pinned build was not tried on them)
+(`LLAMA_COMMIT=c1d374661d60 ./build.sh llama`, which writes `out/llama-c1d37466/` and leaves the pinned build alone).
+Same board and settings as above: `SUPPLY_W=20`, GPU governor automatic (cap 921.6 MHz), EMC 1600 MHz, 4 A supply, kernel 7.2.11,
+`jetson-bench-llama` (`llama-bench -ngl 99 -p 128 -n 32 -r 3`). GGUF files: Unsloth's `Qwen3.5-*-Q4_K_M`, ggml-org's
+`gemma-4-E2B-it-Q4_0`, `embeddinggemma-2-Q8_0` and `embeddinggemma-300M-Q8_0`.
+
+| Model (GGUF) | File size | pp128 (tok/s) | tg32 (tok/s) | GPU clock (mean) | 5 V input (mean) | lowest input | GPU peak temp |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-0.8B Q4_K_M | 508 MiB | 68.6 | 8.51 | 877 MHz | 7.7 W | 4816 mV | 46 C |
+| Qwen3.5-2B Q4_K_M | 1.19 GiB | 27.8 | 3.42 | 858 MHz | 7.9 W | 4792 mV | 51 C |
+| Qwen3.5-4B Q4_K_M | 2.55 GiB | 10.8 | 1.67 | 843 MHz | 8.1 W | 4744 mV | 59 C |
+| Gemma 4 E2B-it Q4_0 | 2.65 GiB | 52.9 | 3.76 | 772 MHz | 7.4 W | 4688 mV | 61 C |
+
+Embedding models (prompt processing only; token generation does not apply), `llama-bench -p 128,512 -n 0 -r 3`:
+
+| Model (GGUF) | Size | Parameters | pp128 (tok/s) | pp512 (tok/s) |
+|---|---|---|---|---|
+| EmbeddingGemma 2 Q8_0 | 280 MiB | 271 M | 220.1 | 240.1 |
+| EmbeddingGemma 300M Q8_0 | 312 MiB | 308 M | 303.8 | 342.8 |
+
+* Generation speed falls with model size, as with the older models: 8.5 tok/s for the 0.8B, 3.4 for the 2B and 1.7 for the
+  4B. These runs use the automatic governor, so the clock was 772 to 877 MHz, not pinned at 921.6 MHz.
+* **The 4 GB board is full with the two largest models** (Qwen3.5-4B Q4_K_M, Gemma 4 E2B Q4_0, both 2.5 to 2.7 GiB):
+  `dmesg` logged a kernel out-of-memory kill during the session while `llama-bench` was running. The kill took the
+  user's `systemd` manager, not `llama-bench`, and every run produced numbers, but there is no room left for a larger
+  context or other programs next to them. Gemma 4 E2B also ran at a lower mean GPU clock (772 MHz) than the others.
+* No model failed to load, and `dmesg` shows no nvgpu error or job timeout during the runs.
+* Raw data: [docs/results/llama-bench-newmodels-auto.json](results/llama-bench-newmodels-auto.json) and
+  [docs/results/llama-bench-embeddings.txt](results/llama-bench-embeddings.txt). Thinking mode of the Qwen3.5 models was not
+  used (`llama-bench` measures raw speed, not answers); the output quality of these models was not evaluated.
+
 ### Earlier results (2026-12-01, GPU held at 537 to 614 MHz, memory at 1600 MHz)
 
 | Model (GGUF) | Size | Prompt (pp128) | Generation (tg32) |

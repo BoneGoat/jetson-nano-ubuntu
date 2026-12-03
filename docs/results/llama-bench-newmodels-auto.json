@@ -1,0 +1,219 @@
+{
+ "label": "new-auto",
+ "gpu_mhz": "auto",
+ "reps": 3,
+ "models": {
+  "Qwen3.5-0.8B-Q4_K_M.gguf": {
+   "size_mib": 497.4,
+   "pp128": {
+    "tok_s": 68.63,
+    "stddev": 0.13
+   },
+   "tg32": {
+    "tok_s": 8.51,
+    "stddev": 0.0
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 537.6,
+     "avg": 876.95,
+     "max": 921.6
+    },
+    "gpu_max_mhz": {
+     "min": 921.6,
+     "avg": 921.6,
+     "max": 921.6
+    },
+    "mv": {
+     "min": 4816,
+     "avg": 4899.53,
+     "max": 5048
+    },
+    "ma": {
+     "min": 616,
+     "avg": 1572.84,
+     "max": 2048
+    },
+    "w": {
+     "min": 3.08,
+     "avg": 7.69,
+     "max": 9.91
+    },
+    "cpu-thermal": {
+     "min": 41.0,
+     "avg": 44.81,
+     "max": 47.0
+    },
+    "gpu-thermal": {
+     "min": 39.5,
+     "avg": 43.88,
+     "max": 46.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "Qwen3.5-2B-Q4_K_M.gguf": {
+   "size_mib": 1211.0,
+   "pp128": {
+    "tok_s": 27.79,
+    "stddev": 0.03
+   },
+   "tg32": {
+    "tok_s": 3.42,
+    "stddev": 0.0
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 537.6,
+     "avg": 858.19,
+     "max": 921.6
+    },
+    "gpu_max_mhz": {
+     "min": 921.6,
+     "avg": 921.6,
+     "max": 921.6
+    },
+    "mv": {
+     "min": 4792,
+     "avg": 4886.39,
+     "max": 5048
+    },
+    "ma": {
+     "min": 608,
+     "avg": 1628.92,
+     "max": 2304
+    },
+    "w": {
+     "min": 3.01,
+     "avg": 7.94,
+     "max": 11.11
+    },
+    "cpu-thermal": {
+     "min": 42.5,
+     "avg": 47.76,
+     "max": 51.5
+    },
+    "gpu-thermal": {
+     "min": 41.5,
+     "avg": 47.0,
+     "max": 51.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "Qwen3.5-4B-Q4_K_M.gguf": {
+   "size_mib": 2603.5,
+   "pp128": {
+    "tok_s": 10.81,
+    "stddev": 0.09
+   },
+   "tg32": {
+    "tok_s": 1.67,
+    "stddev": 0.0
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 537.6,
+     "avg": 843.02,
+     "max": 921.6
+    },
+    "gpu_max_mhz": {
+     "min": 921.6,
+     "avg": 921.6,
+     "max": 921.6
+    },
+    "mv": {
+     "min": 4744,
+     "avg": 4877.19,
+     "max": 5048
+    },
+    "ma": {
+     "min": 624,
+     "avg": 1669.68,
+     "max": 2512
+    },
+    "w": {
+     "min": 3.1,
+     "avg": 8.11,
+     "max": 12.04
+    },
+    "cpu-thermal": {
+     "min": 47.0,
+     "avg": 53.5,
+     "max": 60.0
+    },
+    "gpu-thermal": {
+     "min": 45.5,
+     "avg": 52.64,
+     "max": 59.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  },
+  "gemma-4-E2B-it-Q4_0.gguf": {
+   "size_mib": 2694.8,
+   "pp128": {
+    "tok_s": 52.92,
+    "stddev": 0.39
+   },
+   "tg32": {
+    "tok_s": 3.76,
+    "stddev": 0.01
+   },
+   "during_run": {
+    "gpu_mhz": {
+     "min": 537.6,
+     "avg": 772.08,
+     "max": 921.6
+    },
+    "gpu_max_mhz": {
+     "min": 921.6,
+     "avg": 921.6,
+     "max": 921.6
+    },
+    "mv": {
+     "min": 4688,
+     "avg": 4891.19,
+     "max": 5032
+    },
+    "ma": {
+     "min": 648,
+     "avg": 1525.17,
+     "max": 2416
+    },
+    "w": {
+     "min": 3.22,
+     "avg": 7.41,
+     "max": 11.64
+    },
+    "cpu-thermal": {
+     "min": 54.5,
+     "avg": 58.26,
+     "max": 62.0
+    },
+    "gpu-thermal": {
+     "min": 53.5,
+     "avg": 57.12,
+     "max": 61.0
+    },
+    "fan_pwm": {
+     "min": 64,
+     "avg": 64,
+     "max": 64
+    }
+   }
+  }
+ }
+}

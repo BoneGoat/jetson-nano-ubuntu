@@ -6,11 +6,13 @@
 # device code for sm_53 and an aarch64 g++ 13 compiles and links the host code. The CUDA headers and libraries
 # (including nanoblas's cuBLAS) come from the aarch64 toolkit that the cuda stage installed in /work/rootfs/opt/cuda;
 # only the programs in its bin/ and nvvm/bin/ are swapped for their x86-64 versions in a private copy of the tree.
-#   in:  /work/rootfs/opt/cuda (cuda stage)        out: /out/llama-cpp-sm53-aarch64.tar.zst (+ /out/llama/)
+#   in:  /work/rootfs/opt/cuda (cuda stage)        out: /out/llama-cpp-sm53-aarch64.tar.zst (+ /out/llama/); see LLAMA_COMMIT below
 set -euo pipefail
 R=/work/rootfs; S=/work/cudasrc; W=/work/llama; mkdir -p "$S" "$W" /out
 [ -x "$R/opt/cuda/bin/nvcc" ] || { echo "run the rootfs and cuda stages first" >&2; exit 1; }
-COMMIT=c82b7988662405e595b2ac5ac4bafd2915606db8        # the commit the numbers in docs/BENCHMARKS.md were measured with
+COMMIT=${LLAMA_COMMIT:-c82b7988662405e595b2ac5ac4bafd2915606db8}   # default: the commit the numbers in docs/BENCHMARKS.md were measured with
+# LLAMA_COMMIT=<sha> ./build.sh llama builds another commit (newer model architectures) into /out/llama-<sha8> and leaves the pinned build alone
+OUTN=llama; [ -z "${LLAMA_COMMIT:-}" ] || OUTN=llama-${COMMIT:0:8}
 HOST_NVCC=cuda_nvcc-linux-x86_64-12.9.86-archive.tar.xz
 HOST_NVCC_SHA=7a1a5b652e5ef85c82b721d10672fc9a2dbaab44e9bd3c65a69517bf53998c35   # == NVIDIA's redistrib_12.9.2.json
 HOST_NVCC_URL=https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/linux-x86_64/$HOST_NVCC
@@ -31,6 +33,7 @@ ln -sfn sbsa-linux "$W/cuda/targets/x86_64-linux"
 "$W/cuda/bin/nvcc" --version | tail -2; file -L "$W/cuda/bin/nvcc" "$W/cuda/lib64/libcudart_static.a" | cut -c1-140
 
 [ -d "$W/llama.cpp/.git" ] || git clone -q https://github.com/ggml-org/llama.cpp "$W/llama.cpp"
+git -C "$W/llama.cpp" cat-file -e "$COMMIT^{commit}" 2>/dev/null || git -C "$W/llama.cpp" fetch -q origin "$COMMIT" || git -C "$W/llama.cpp" fetch -q origin
 git -C "$W/llama.cpp" checkout -q -f "$COMMIT"
 rm -rf "$W/build"
 # NO_VMM: the CUDA memory pool built on cuMemMap fails on this driver ("resource already mapped").
@@ -47,9 +50,9 @@ cmake -S "$W/llama.cpp" -B "$W/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_EXE_LINKER_FLAGS="-Wl,-rpath-link,$W/cuda/lib64" -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-rpath-link,$W/cuda/lib64"
 cmake --build "$W/build" -j"$(nproc)" --target llama-cli llama-bench llama-completion
 
-rm -rf /out/llama; mkdir -p /out/llama
-cp -a "$W"/build/bin/llama-cli "$W"/build/bin/llama-bench "$W"/build/bin/llama-completion "$W"/build/bin/*.so* /out/llama/
-echo "llama.cpp $COMMIT, cross-built for sm_53 on $(date -u +%F)" > /out/llama/VERSION
-file /out/llama/llama-bench | cut -c1-160
-tar -C /out -cf - llama | zstd -T0 -3 -f > /out/llama-cpp-sm53-aarch64.tar.zst
-echo "llama stage done:"; ls -la /out/llama /out/llama-cpp-sm53-aarch64.tar.zst
+rm -rf /out/$OUTN; mkdir -p /out/$OUTN
+cp -a "$W"/build/bin/llama-cli "$W"/build/bin/llama-bench "$W"/build/bin/llama-completion "$W"/build/bin/*.so* /out/$OUTN/
+echo "llama.cpp $COMMIT, cross-built for sm_53 on $(date -u +%F)" > /out/$OUTN/VERSION
+file /out/$OUTN/llama-bench | cut -c1-160
+tar -C /out -cf - $OUTN | zstd -T0 -3 -f > /out/$OUTN-cpp-sm53-aarch64.tar.zst
+echo "llama stage done:"; ls -la /out/$OUTN /out/$OUTN-cpp-sm53-aarch64.tar.zst

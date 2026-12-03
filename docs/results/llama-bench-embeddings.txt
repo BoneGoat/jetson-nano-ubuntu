@@ -1,0 +1,6 @@
+# llama-bench -ngl 99 -p 128,512 -n 0 -r 3, llama.cpp c1d374661 (build 12957), 2026-12-03, GPU governor automatic (cap 921.6 MHz), EMC 1600 MHz
+| model                          |       size |     params | backend    | ngl |            test |                  t/s |
+| gemma-embedding2 0.3B Q8_0     | 280.44 MiB |   271.00 M | CUDA       |  99 |           pp128 |        220.05 ± 2.92 |
+| gemma-embedding2 0.3B Q8_0     | 280.44 MiB |   271.00 M | CUDA       |  99 |           pp512 |        240.05 ± 0.02 |
+| gemma-embedding 0.3B Q8_0      | 311.91 MiB |   307.58 M | CUDA       |  99 |           pp128 |        303.75 ± 5.11 |
+| gemma-embedding 0.3B Q8_0      | 311.91 MiB |   307.58 M | CUDA       |  99 |           pp512 |        342.80 ± 0.01 |

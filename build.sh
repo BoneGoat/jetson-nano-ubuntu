@@ -26,7 +26,7 @@ fetch() {
 
 run() { # stage script, privileged?
   local script=$1 priv=${2:-}
-  docker run --rm ${priv:+--privileged} -v "$WORK":/work -v "$OUT":/out -v "$SRC":/src:ro -v "$HERE":/repo:ro \
+  docker run --rm ${priv:+--privileged} ${LLAMA_COMMIT:+-e LLAMA_COMMIT} -v "$WORK":/work -v "$OUT":/out -v "$SRC":/src:ro -v "$HERE":/repo:ro \
     "$IMG" bash "/repo/scripts/$script"
 }
 
