@@ -27,6 +27,7 @@ for s in "${source[@]}"; do
   i=$((i+1))
 done
 srcdir=$S pkgdir=$R pkgname=cuda-nano; cd "$S"
+rm -rf "$R/opt/cuda"   # this stage's own output: package() cannot run twice over it (its ln -s fails on the existing link)
 prepare; package
 cat > "$R/etc/profile.d/cuda.sh" <<'EOT'
 # CUDA toolkit (cuda-nano)
@@ -45,21 +46,30 @@ install -Dm644 "$t/include/nvml.h" "$R/opt/cuda/targets/sbsa-linux/include/nvml.
 ch ldconfig
 
 # --- nanoblas: the cuBLAS subset for sm_53, built inside the chroot (aarch64, under emulation) ---
+# files/nanoblas-ext/ adds to it (gemv, dot, double GEMM, TRSM, SgemmEx, a working cublasLtMatmul with bias/ReLU/GELU epilogues,
+# and "not supported" stubs for the other cuBLAS functions PyTorch references); see docs/CUDA-LIBRARIES.md
+X=/repo/files/nanoblas-ext
 rm -rf "$R/tmp/nb" && mkdir -p "$R/tmp/nb" && cd "$R/tmp/nb"
 cp $PK/nanoblas/include/*.h $PK/nanoblas/src/* $PK/nanoblas/tests/gemm_test.cu $PK/nanoblas/LICENSE .
 mkdir include && cp ./*.h include/
+cp $X/include/*.h include/ && cp $X/include/*.h .   # nanoblas-ext's cublas_v2.h and cublasLt.h replace the upstream ones (also the copies next to the sources, which quoted includes find first)
+cp $X/nanoblas_ext.cu $X/nanoblaslt.cu $X/nanoblas_unsupported.c /repo/tests/nanoblas-ext/ext_test.cu .
 NVCC="/opt/cuda/bin/nvcc -ccbin /usr/bin/g++-13 -O3 -std=c++17 -gencode arch=compute_53,code=sm_53 -Xcompiler -fPIC,-fvisibility=hidden -cudart shared"
-ch bash -c "cd /tmp/nb && $NVCC -Iinclude -shared -Xlinker -soname=libcublas.so.12 -o libcublas.so.0.1.0 nanoblas.cu \
- && gcc -O2 -fPIC -fvisibility=hidden -shared -Iinclude -I/opt/cuda/include -Wl,-soname,libcublasLt.so.12 -o libcublasLt.so.0.1.0 nanoblaslt.c \
- && ln -sf libcublas.so.0.1.0 libcublas.so.12 && ln -sf libcublasLt.so.0.1.0 libcublasLt.so.12 \
- && $NVCC -Iinclude -o gemm_test gemm_test.cu -L. -l:libcublas.so.12"
+ch bash -c "cd /tmp/nb && gcc -O2 -fPIC -fvisibility=hidden -c -Iinclude -I/opt/cuda/include nanoblas_unsupported.c -o unsupported.o \
+ && $NVCC -Iinclude -I. -shared -Xlinker -soname=libcublas.so.12 -o libcublas.so.0.1.0 nanoblas_ext.cu unsupported.o \
+ && ln -sf libcublas.so.0.1.0 libcublas.so.12 \
+ && $NVCC -Iinclude -shared -Xlinker -soname=libcublasLt.so.12 -o libcublasLt.so.0.1.0 nanoblaslt.cu -L. -l:libcublas.so.12 \
+ && ln -sf libcublasLt.so.0.1.0 libcublasLt.so.12 \
+ && $NVCC -Iinclude -o gemm_test gemm_test.cu -L. -l:libcublas.so.12 \
+ && $NVCC -Iinclude -o ext_test ext_test.cu -L. -l:libcublas.so.12 -l:libcublasLt.so.12"
 T=$R/opt/cuda/targets/sbsa-linux
 install -Dm755 libcublas.so.0.1.0 "$T/lib/libcublas.so.0.1.0"
 install -Dm755 libcublasLt.so.0.1.0 "$T/lib/libcublasLt.so.0.1.0"
 ln -sf libcublas.so.0.1.0 "$T/lib/libcublas.so.12"; ln -sf libcublas.so.12 "$T/lib/libcublas.so"
 ln -sf libcublasLt.so.0.1.0 "$T/lib/libcublasLt.so.12"; ln -sf libcublasLt.so.12 "$T/lib/libcublasLt.so"
-install -Dm644 -t "$T/include" include/cublas_api.h include/cublas_v2.h include/cublasLt.h
+install -Dm644 -t "$T/include" include/cublas_api.h include/cublas_v2.h include/cublas_ext.h include/cublasLt.h
 install -Dm755 gemm_test "$R/usr/lib/nanoblas/gemm_test"
+install -Dm755 ext_test "$R/usr/lib/nanoblas/ext_test"
 install -Dm644 LICENSE "$R/usr/share/doc/nanoblas/LICENSE"
 cd /; rm -rf "$R/tmp/nb"
 ch ldconfig

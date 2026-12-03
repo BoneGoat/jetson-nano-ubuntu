@@ -8,7 +8,8 @@ The libraries are NVIDIA's `linux-sbsa` redistributables (`developer.download.nv
 
 | Library | Result on the Nano | Notes |
 |---|---|---|
-| nanoblas (cuBLAS subset) | works | GEMM, batched GEMM, TRSM (`gemm_test`), what the image ships |
+| nanoblas (cuBLAS subset) | works | GEMM, batched GEMM, TRSM (`gemm_test`); the image also ships the extension below |
+| **nanoblas-ext** (this repository) | **works** | gemv, dot, double GEMM, TRSM, `SgemmEx`, `cublasLtMatmul` with bias/ReLU/GELU; 36 checks pass (`ext_test`), see below |
 | **cuFFT 11.4.1.4** | **works** | 1000-point complex FFT matches a direct DFT to 2.5e-5 |
 | cuBLAS 12.9.2.10 (NVIDIA's real one) | fails | `cublasCreate`: "the resource allocation failed" |
 | cuRAND 10.3.10.19 | fails | generator creation works, every generation call returns `CURAND_STATUS_LAUNCH_FAILURE` (all five generator types) |
@@ -39,3 +40,31 @@ These are observations; the causes for each library are **not proven**.
 * A PyTorch built from source for `sm_53` would compile its own kernels, so those would load; what it would lose is everything
   that calls cuRAND, cuSPARSE, cuSOLVER or cuDNN. Whether the rest works (matmul through nanoblas, `torch.fft` through cuFFT)
   has **not** been tested; no PyTorch build was attempted.
+
+## nanoblas-ext: what PyTorch needs from cuBLAS
+
+NVIDIA's cuBLAS cannot run here (above), so everything that calls it depends on nanoblas, which implements only GEMM, batched GEMM and
+batched TRSM. Comparing the functions the official PyTorch 2.14.1 aarch64 wheel (`libtorch_cuda.so`) references with what nanoblas
+exports showed 42 of its 55 cuBLAS functions and 4 of its 16 cuBLASLt functions missing. A missing function does not raise an error: the
+process ends with a "symbol lookup error". `files/nanoblas-ext/` is compiled together with upstream nanoblas by `scripts/40-cuda.sh` and
+adds:
+
+| Added | Notes |
+|---|---|
+| `cublasSgemv`, `cublasDgemv` | both transposes, any stride (also negative), host or device `alpha`/`beta` |
+| `cublasSdot`, `cublasDdot`, `cublasDotEx` | `DotEx` for FP32, FP64, and FP16/BF16 inputs with FP32 accumulation; host or device result |
+| `cublasDgemm`, `cublasDgemmStridedBatched` | plain 16x16 tile kernel (the GM20B runs FP64 at 1/32 of the FP32 rate) |
+| `cublasSgemmEx` | FP16/BF16/FP32 inputs, FP32 compute, through nanoblas's GEMM |
+| `cublasStrsm`, `cublasDtrsm` | non-batched, all side/uplo/trans/diag combinations |
+| **`cublasLtMatmul`** (and a heuristic that returns one algorithm) | FP32/FP16/BF16, transposes, strided batches, `beta`, separate `C` and `D`, epilogues DEFAULT, RELU, BIAS, RELU_BIAS, GELU, GELU_BIAS. Before this, `cublasLtMatmul` returned NOT_SUPPORTED, so a PyTorch `Linear` layer with a bias would have failed. |
+| 31 stubs | complex GEMM/gemv/dot/TRSM, double-precision batched LU/QR/least squares and others PyTorch references: they return `CUBLAS_STATUS_NOT_SUPPORTED`, so a call fails with a status instead of killing the process |
+| 4 cuBLASLt algorithm functions | `AlgoInit`, `AlgoCheck`, `AlgoConfigGet/SetAttribute`: NOT_SUPPORTED stubs |
+
+Limits: in a Lt matmul the bias and activation are applied after the GEMM result was rounded to the type of `D` (cuBLASLt applies them
+before rounding), so FP16/BF16 results can differ in the last bit; FP8, auxiliary outputs, gradient epilogues, a bias per batch item and
+row-major layouts return NOT_SUPPORTED. No kernel here was tuned: gemv, dot and double GEMM are simple implementations and were not
+benchmarked.
+
+Tested on the Nano on 2026-12-03 with `tests/nanoblas-ext/ext_test.cu` (36 checks against a double-precision CPU reference, installed as
+`/usr/lib/nanoblas/ext_test`) and with the original `gemm_test` (still passes). After the extension every cuBLAS and cuBLASLt function
+referenced by that PyTorch wheel is exported. **PyTorch itself was not built or run**, so whether it works on top of this is still unknown.
