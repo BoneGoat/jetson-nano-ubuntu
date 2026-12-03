@@ -2,6 +2,7 @@
 # Build the Jetson Nano Ubuntu 26.04 SD-card image.  Usage: ./build.sh [stage ...]
 #   stages: fetch kernel nvgpu dtb rootfs cuda image   (default: all, in that order)
 #           llama      cross-build llama.cpp (CUDA, sm_53) on this PC; needs the rootfs and cuda stages; not in the default set
+#           asr        cross-build NVIDIA's NeMo-Speech.cpp (speech recognition, CUDA sm_53); needs the llama stage; not in the default set
 #           clean      remove work/ (root-owned files, removed through Docker)
 # Env: WORK, OUT, SRC override the work, output and upstream-clone directories.
 set -euo pipefail
@@ -52,6 +53,7 @@ for s in "${stages[@]}"; do
     cuda)   need_binfmt; run 40-cuda.sh priv ;;
     image)  run 50-image.sh priv ;;
     llama)  docker build -q -t $IMG "$HERE/docker" >/dev/null; run 60-llama.sh ;;
+    asr)    docker build -q -t $IMG "$HERE/docker" >/dev/null; run 70-nemo-speech.sh ;;
     *) die "unknown stage '$s'" ;;
   esac
 done

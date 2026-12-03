@@ -147,6 +147,7 @@ Stages (each is one script in `scripts/`, run in a container):
 | `rootfs` | `30-rootfs.sh` | `debootstrap` Ubuntu 26.04 arm64, installs kernel, modules, NVIDIA userspace and the services in `files/` |
 | `cuda` | `40-cuda.sh` | adds CUDA 12.9.2, gcc-13 and nanoblas |
 | `image` | `50-image.sh` | partitions, formats (legacy ext4 features) and compresses `out/jetson-nano-ubuntu-26.04.img.xz` |
+| `asr` | `70-nemo-speech.sh` | **optional, not in the default set:** cross-builds NeMo-Speech.cpp (Parakeet-TDT speech recognition on the GPU, 3.2x real time; [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md)); needs the `llama` stage |
 | `llama` | `60-llama.sh` | **optional, not in the default set:** cross-builds llama.cpp with CUDA for `sm_53` on the PC in about 2 minutes (3 hours on the Nano), to `out/llama-cpp-sm53-aarch64.tar.zst`; needs the `rootfs` and `cuda` stages |
 
 `WORK`, `OUT` and `SRC` environment variables relocate the work, output and upstream-clone directories.
@@ -245,6 +246,8 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/flash.sh` | writes the image to a card, with safety checks |
 | `scripts/on-board/build-llama.sh` | builds llama.cpp for the Nano (installed in the image as `jetson-build-llama`) |
 | `scripts/60-llama.sh` | optional stage: cross-builds llama.cpp on the PC |
+| `scripts/70-nemo-speech.sh` | optional stage (`./build.sh asr`): cross-builds NVIDIA's NeMo-Speech.cpp (Parakeet speech recognition, CUDA `sm_53`) on the PC, see [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md) |
+| `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
 | `docs/` | memory clock, benchmarks (raw results in `docs/results/`), troubleshooting |

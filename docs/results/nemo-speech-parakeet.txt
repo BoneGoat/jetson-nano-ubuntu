@@ -1,0 +1,22 @@
+# NeMo-Speech.cpp 0.3.1 (abb0523), parakeet-tdt-0.6b-v3.q8_0.gguf, Jetson Nano A02, 2026-12-03
+# nemo-speech bench asr ~/asr-test --model parakeet-tdt-0.6b-v3.q8_0.gguf -c 1 -n 3 --device {cpu,cuda}
+# input: jfk11.wav (11.0 s) and jfk33.wav (the same clip three times, 33.0 s), 3 repetitions each = 132 s of audio; offline mode
+
+## CPU build (4x Cortex-A57, governor performance)
+Load: 133.0 ms  Warmup: 16310.3 ms
+CONCURRENCY  ITEMS     WALL (s)  ITEMS/s   P50 (ms)  P95 (ms)  RTFx      MISMATCH
+1            6         148.039   0.04      24638.5   37651.5   0.89      0
+
+## CUDA build (sm_53, Tegra X1)
+Load: 239.0 ms  Warmup: 7027.7 ms
+CONCURRENCY  ITEMS     WALL (s)  ITEMS/s   P50 (ms)  P95 (ms)  RTFx      MISMATCH
+1            6         41.438    0.14      6881.3    9860.4    3.19      0
+
+# hls-asr.py against a live HLS stream (local ffmpeg -re source, 88 s of the same clip, 4 s AAC segments),
+# nemo-speech serve --device cuda on the Nano, 20 s chunks
+chunk 1 (20.0s audio, 5.2s to transcribe)
+chunk 2 (20.0s audio, 5.1s to transcribe)
+chunk 3 (20.0s audio, 5.1s to transcribe)
+chunk 4 (20.0s audio, 5.1s to transcribe)
+chunk 5 (8.1s audio, 2.5s to transcribe)
+done: 5 chunks, 88.1s audio, 23.0s processing (3.82x real time), wall 89.8s
