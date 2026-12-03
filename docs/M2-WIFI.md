@@ -39,6 +39,14 @@ in the M.2 Key E slot. This is the record of what was tried so the next attempt 
 * Something the NVIDIA kernel does for this port that mainline does not (its device tree has per-port `prod-settings` for the
   root port registers `0xe84..0xeb0` and `nvidia,disable-aspm-states = <0x0f>`; the Ethernet port also has an enable GPIO).
 
+## Firmware (also missing)
+
+Even with the register problem solved, **the Wi-Fi would not work without firmware**, and the image has none: `/lib/firmware`
+holds only the GPU, Ethernet and Tegra USB files. The 9260 needs `iwlwifi-9260-th-b0-jf-b0-*.ucode` for Wi-Fi and
+`intel/ibt-18-16-1.sfi` for Bluetooth, both in Ubuntu's `linux-firmware-intel-wireless` package (about 100 MB installed).
+The current failure comes earlier than the firmware load (`iwlwifi` stops at its first register read), so the missing firmware
+has not been hit yet and has not been tested.
+
 ## To reproduce
 
 ```sh
