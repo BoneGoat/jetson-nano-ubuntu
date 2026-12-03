@@ -161,6 +161,7 @@ small matrices as further causes. Profiling needs a tool that supports Maxwell (
 
 ## Not available
 
-Only the cuBLAS subset in nanoblas exists; cuDNN, cuFFT and TensorRT are not available for sm_53.
+The image ships only the cuBLAS subset in nanoblas; TensorRT is not available for sm_53. NVIDIA's cuFFT works when added by hand, and
+cuRAND, cuSPARSE, cuSOLVER, cuDNN and the real cuBLAS did not run on this driver (see [CUDA-LIBRARIES.md](CUDA-LIBRARIES.md)).
 The `-ngl 0` numbers from earlier runs are not reported: this is a CUDA build and it still sends some
 operations to the GPU, so they are not a real CPU baseline.

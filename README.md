@@ -77,10 +77,11 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 
 ### What is not included
 
-* **NVIDIA libraries for the Nano that CUDA 12 never had or dropped:** cuDNN, TensorRT, cuFFT, cuSOLVER,
-  DeepStream, VPI and the Jetson multimedia API. Only the cuBLAS subset in nanoblas (GEMM, batched GEMM, TRSM)
-  exists, so frameworks that need the rest (PyTorch, TensorFlow, OpenCV with CUDA) are not available as ready-made
-  packages for `sm_53` and have not been built here.
+* **NVIDIA libraries for the Nano's GPU:** the image ships only the cuBLAS subset in nanoblas (GEMM, batched GEMM,
+  TRSM). TensorRT, DeepStream, VPI and the Jetson multimedia API are not available. Tested separately on the board
+  ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)): NVIDIA's cuFFT 11.4 works when added by hand (not installed by the
+  image), while its cuRAND, cuSPARSE, cuSOLVER, cuDNN and real cuBLAS do not run on this driver. Frameworks that need
+  them (PyTorch, TensorFlow, OpenCV with CUDA) are not available as ready-made packages for `sm_53` and have not been built here.
 * **Hardware video encode/decode and the camera stack** (NVENC/NVDEC, CSI cameras, ISP): no `/dev/video*` exists.
 * **Containers:** Docker/Podman and the NVIDIA container runtime are not installed and untested.
 * **Wi-Fi and Bluetooth firmware and tools:** `linux-firmware`, BlueZ and `wpa_supplicant` are not installed (only the
@@ -246,11 +247,12 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/flash.sh` | writes the image to a card, with safety checks |
 | `scripts/on-board/build-llama.sh` | builds llama.cpp for the Nano (installed in the image as `jetson-build-llama`) |
 | `scripts/60-llama.sh` | optional stage: cross-builds llama.cpp on the PC |
+| `tests/cuda-libs/` | small programs that test NVIDIA's CUDA libraries on the Nano ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)) |
 | `scripts/70-nemo-speech.sh` | optional stage (`./build.sh asr`): cross-builds NVIDIA's NeMo-Speech.cpp (Parakeet speech recognition, CUDA `sm_53`) on the PC, see [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md) |
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), troubleshooting |
+| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, speech recognition, troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 

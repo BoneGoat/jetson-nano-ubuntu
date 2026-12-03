@@ -1,0 +1,40 @@
+# CUDA 12.9 / cuDNN 9.10 redistributable libraries on the Jetson Nano A02 (kernel 7.2.11, L4T R36.4.7 userspace), 2026-12-03
+# test programs: tests/cuda-libs/; libraries: NVIDIA redist linux-sbsa (libcufft 11.4.1.4, libcurand 10.3.10.19, libcusparse 12.5.10.65,
+# libcusolver 11.7.5.82, libcublas 12.9.2.10, cudnn 9.10.2.21 cuda12), loaded with LD_LIBRARY_PATH in front of /opt/cuda/lib64
+
+== cufft   (1000-point complex FFT against a direct DFT)
+C2C N=1000: max abs error vs direct DFT 2.536e-05, |X[37]|=500.0 (500) |X[120]|=250.0 (250)
+CUFFT PASS
+== curand
+FAIL curandGenerateUniform(g,d,n) (201)                     # CURAND_STATUS_LAUNCH_FAILURE; XORWOW, MRG32K3A, MTGP32, PHILOX4_32_10 and SOBOL32 all return 201, CUDA reports no error
+== cusparse
+FAIL cusparseCreate(&h) (1)                                 # CUSPARSE_STATUS_NOT_INITIALIZED
+== cusolver
+symbol lookup error: libcusolver.so.11: undefined symbol: cublasSetEnvironmentMode, version libcublas.so.12   # nanoblas does not export it
+== cublas (the real 12.9.2.10 instead of nanoblas, tests/ gemm_test of the nanoblas package)
+cublasCreate: the resource allocation failed
+== cudnn   (3x3 convolution forward, 1x3x8x8 input, 4 filters)
+cudnn version 91002
+IMPLICIT_GEMM: forward: CUDNN_STATUS_EXECUTION_FAILED (cuda no error)
+IMPLICIT_PRECOMP_GEMM: forward: CUDNN_STATUS_EXECUTION_FAILED (cuda no error)
+GEMM: forward: CUDNN_STATUS_EXECUTION_FAILED (cuda no error)
+CUDNN FAIL
+
+== t_diag
+MemoryPoolsSupported: 0, ConcurrentManagedAccess: 0, ManagedMemory: 1
+cudaMallocAsync: operation not supported; cudaMallocManaged: no error; cudaHostAlloc mapped: no error
+
+== t_arch (one trivial kernel, built with nvcc 12.9 for a single target)
+sm_50 only:   launch: no kernel image is available for execution on the device
+sm_52 only:   launch: no kernel image is available for execution on the device
+sm_53 only:   launch: no error, h[10]=21 (21 expected)
+PTX only (compute_50, compute_52 or compute_53):  launch: the provided PTX was compiled with an unsupported toolchain.
+
+== which architectures each library contains (cuobjdump -lelf / -lptx)
+libcufft 11.4.1.4        ELF: sm_52                                  PTX: none
+libcurand 10.3.10.19     ELF: sm_50 sm_60 ... sm_121                 PTX: sm_121
+libcusparse 12.5.10.65   ELF: sm_50 sm_52 sm_60 ... sm_121           PTX: sm_50 sm_52 sm_60 ... sm_121
+libcusolver 11.7.5.82    ELF: sm_50 sm_60 ... sm_120                 PTX: sm_80 ... sm_120
+libcublas 12.9.2.10      ELF: sm_50 sm_60 ... sm_120                 PTX: sm_120
+libcudnn_engines_precompiled 9.10.2.21   ELF: sm_50 sm_60 ... sm_121   PTX: sm_120
+PyTorch 2.14.1+cu126 aarch64 wheel (libtorch_cuda.so)   ELF: sm_80 sm_90 only, PTX: none
