@@ -39,13 +39,32 @@ in the M.2 Key E slot. This is the record of what was tried so the next attempt 
 * Something the NVIDIA kernel does for this port that mainline does not (its device tree has per-port `prod-settings` for the
   root port registers `0xe84..0xeb0` and `nvidia,disable-aspm-states = <0x0f>`; the Ethernet port also has an enable GPIO).
 
-## Firmware (also missing)
+## Firmware (also missing) and a kernel limitation
 
-Even with the register problem solved, **the Wi-Fi would not work without firmware**, and the image has none: `/lib/firmware`
-holds only the GPU, Ethernet and Tegra USB files. The 9260 needs `iwlwifi-9260-th-b0-jf-b0-*.ucode` for Wi-Fi and
-`intel/ibt-18-16-1.sfi` for Bluetooth, both in Ubuntu's `linux-firmware-intel-wireless` package (about 100 MB installed).
-The current failure comes earlier than the firmware load (`iwlwifi` stops at its first register read), so the missing firmware
-has not been hit yet and has not been tested.
+The image has no Intel firmware: `/lib/firmware` holds only the GPU, Ethernet and Tegra USB files. The 9260 needs
+`iwlwifi-9260-th-b0-jf-b0-*.ucode` for Wi-Fi and `intel/ibt-18-16-1.sfi` for Bluetooth, both in Ubuntu's
+`linux-firmware-intel-wireless` package (about 100 MB installed). Even with the register problem solved, the Wi-Fi would not work
+without it; the current failure comes earlier than the firmware load, so Wi-Fi firmware loading itself is untested.
+
+**Ubuntu's firmware cannot be loaded by this kernel as installed.** It ships as `.zst` files (often symlinks to another `.zst`),
+and this kernel's config decompresses `.xz` only (`# CONFIG_FW_LOADER_COMPRESS_ZSTD is not set`), so a driver asking for
+`intel/ibt-18-16-1.sfi` gets `Failed to load Intel firmware file ... (-2)` although the package is installed. `jetson-firmware-unzst`
+(`scripts/on-board/firmware-unzst.sh`, in the image) decompresses the files you name, through the symlinks. The proper fix,
+enabling `FW_LOADER_COMPRESS_ZSTD` in the kernel config, is not made or tested yet.
+
+## Bluetooth: works as a controller (tested 2026-12-03)
+
+```sh
+sudo apt install linux-firmware-intel-wireless bluez
+sudo jetson-firmware-unzst intel/ibt-18-16-1.sfi intel/ibt-18-16-1.ddc
+sudo modprobe -r btusb && sudo modprobe btusb
+hciconfig        # hci0: UP RUNNING, a real BD address; dmesg: "Firmware loaded", "Device booted"
+```
+
+The controller came up with firmware revision 0.1 build 201 and `bluetoothctl` reported it powered. **What is not shown:** a
+15-second discovery scan found no devices, which may only mean that no antenna is connected to the M.2 card (it has almost no
+range without one) or that nothing was advertising nearby. No device was paired and no data was transferred, so the radio
+itself is **untested**.
 
 ## To reproduce
 
@@ -60,6 +79,3 @@ echo 1 | sudo tee /sys/bus/pci/rescan ; sudo dmesg | tail -15
 A USB Wi-Fi adapter with an in-kernel driver does not depend on any of this: it needs `linux-firmware` (or the matching
 `linux-firmware-*` package), `wpasupplicant` or `iw` and a netplan Wi-Fi stanza. None of that is installed in the image,
 and no USB adapter has been tested.
-
-Bluetooth on the same card needs Intel's firmware (package `linux-firmware-intel-wireless`, about 100 MB installed) and BlueZ.
-Untested.

@@ -139,6 +139,7 @@ install -m755 $F/firstboot-resize $F/eth-leds $F/jetson-emc-dtb "$R/usr/lib/jets
 for u in firstboot-resize eth-leds nvgpu-watchdog jetson-emc-dtb jetson-emc-ok; do install -Dm644 $F/$u.service "$R/usr/lib/systemd/system/$u.service"; done
 install -m755 /repo/scripts/on-board/build-llama.sh "$R/usr/local/bin/jetson-build-llama"
 install -m755 /repo/scripts/on-board/bench-llama.py "$R/usr/local/bin/jetson-bench-llama"
+install -m755 /repo/scripts/on-board/firmware-unzst.sh "$R/usr/local/bin/jetson-firmware-unzst"
 ch systemctl enable ssh systemd-networkd systemd-resolved chrony serial-getty@ttyS0.service \
   firstboot-resize.service eth-leds.service nvgpu-watchdog.service jetson-emc-dtb.service jetson-emc-ok.service
 ch locale-gen en_US.UTF-8 >/dev/null 2>&1 || true

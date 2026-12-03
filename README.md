@@ -84,7 +84,8 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 * **Hardware video encode/decode and the camera stack** (NVENC/NVDEC, CSI cameras, ISP): no `/dev/video*` exists.
 * **Containers:** Docker/Podman and the NVIDIA container runtime are not installed and untested.
 * **Wi-Fi and Bluetooth firmware and tools:** `linux-firmware`, BlueZ and `wpa_supplicant` are not installed (only the
-  firmware the board itself needs is), see the table below.
+  firmware the board itself needs is). Ubuntu's `.zst` firmware also needs `jetson-firmware-unzst` because this kernel only
+  decompresses `.xz` firmware; see [docs/M2-WIFI.md](docs/M2-WIFI.md).
 
 ### Tested and untested, feature by feature
 
@@ -103,7 +104,7 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 | HDMI text console | works at 1280x720 with the monitor attached at power-on; hot-plug and EDID do **not** work |
 | HDMI audio | the ALSA card is detected; **no sound was played** |
 | USB 3 ports, USB storage | tested (the SSD boots and runs from one) |
-| M.2 Key E: Intel AC 9260 card | its **Bluetooth part is detected** (`hci0`, via USB, but no firmware is installed); its **Wi-Fi part is not usable**: the PCIe link comes up but the card is missing at boot, and after a rescan its registers cannot be read; the Wi-Fi/Bluetooth firmware is not installed either. **Not working**; findings and leads in [docs/M2-WIFI.md](docs/M2-WIFI.md) |
+| M.2 Key E: Intel AC 9260 card | **Bluetooth: the controller comes up** with Intel's firmware (needs `linux-firmware-intel-wireless`, BlueZ and `jetson-firmware-unzst`; the radio was not tested, no devices seen in a 15 s scan, antenna unknown). **Wi-Fi: not working**: the PCIe link comes up but the card is missing at boot, and after a rescan its registers cannot be read. Details in [docs/M2-WIFI.md](docs/M2-WIFI.md) |
 | USB device (gadget) mode, `usb0` | present, **untested** |
 | CSI camera | **not supported** (no camera stack) |
 | Suspend/resume, wake-up | **untested** |
