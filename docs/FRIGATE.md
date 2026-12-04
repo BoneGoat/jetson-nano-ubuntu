@@ -1,14 +1,14 @@
 # Frigate on the Nano
 
 **Status (one A02 board, 2026-12-04): Frigate 0.18.3 (Docker, `stable`) ran for a few minutes against three real Reolink
-cameras, with detection on the Nano GPU through `ncnn-zmq-detector`. No long run, no recording, no multi-camera test.**
+cameras, with detection on the Nano GPU through `ncnn-zmq-detector`. No long run; recording is configured (events only) but no recorded clip has been checked yet.**
 
 ## What Frigate needs and what the Nano has
 
 | Need | Nano |
 |---|---|
 | Docker (Frigate ships as a container) | not in the image (`apt install docker.io`, Ubuntu's package 29.1.3 works on this kernel, see "Real Frigate test") |
-| Video decode | **CPU only** (hardware decode is not usable, [VIDEO-CAMERA.md](VIDEO-CAMERA.md)). Measured with synthetic clips, memory at 1600 MHz: a 720p 5 fps stream costs about 8% of one core, a 1080p 15 fps stream about 36% (with the memory at 204 MHz: about 10% and about half a core). Frigate records the main stream with `-c copy` (no decode) and decodes only the detect stream |
+| Video decode | **CPU only** (hardware decode is not usable, [VIDEO-CAMERA.md](VIDEO-CAMERA.md)). Measured with synthetic clips: a 720p 5 fps stream costs about 8% of one core, a 1080p 15 fps stream about 36%. Frigate records the main stream with `-c copy` (no decode) and decodes only the detect stream |
 | Object detection | Frigate's own TensorRT detector needs JetPack 5/6, the community JetPack 4 builds need JetPack 4 userspace; neither fits this image. Options: CPU detector, a Coral USB accelerator (not tried), or **this repository's GPU detector server below** |
 
 ## GPU detector server (`files/ncnn-detector/`)
@@ -29,19 +29,19 @@ array `{class, score, ymin, xmin, ymax, xmax}` (0..1).
 
 ### Measurements (YOLO11n at 320x320, one test photo with a bus and four people)
 
-Memory clock matters a lot here: the first measurements (2026-12-03) were taken with the DRAM at 204 MHz, the second set (2026-12-04) at 1600 MHz,
-which is how the board is meant to run ([MEMORY-CLOCK.md](MEMORY-CLOCK.md)).
+The board must run its memory at 1600 MHz for these numbers (`cat /sys/kernel/debug/clk/emc/clk_rate` reads `1600000000`; see [MEMORY-CLOCK.md](MEMORY-CLOCK.md)).
 
-| Where it runs | Per frame, round trip through ZMQ, memory 1600 MHz | same, memory 204 MHz | Detections |
-|---|---|---|---|
-| GPU (Vulkan), as a systemd service | median **43 ms** (first request 217 ms) | median 111 ms, server-side mean 108 ms | bus 0.88, people 0.87/0.84/0.84/0.54 (204 MHz run) |
-| CPU, server started with `--cpu` | median 131 ms | median 265 ms (2 threads) | same objects, same scores (204 MHz run) |
+| Where it runs | Per frame, round trip through ZMQ |
+|---|---|
+| GPU (Vulkan), as a systemd service | median **43 ms** (the first request takes about 217 ms) |
+| CPU, server started with `--cpu` | median 131 ms |
 
-So about 23 detections per second on the GPU at 320x320 (was about 9), and the CPU cores stay free for decoding. For comparison,
-`ncnn`'s `benchncnn` (4 CPU threads against the GPU, ms per frame, memory 1600 MHz): `yolo-fastest-1.1` 25 vs 13, `nanodet_m` 48 vs 29,
-`mobilenet_ssd` 90 vs 39, `mobilenetv2_yolov3` 123 vs 49, `yolov4-tiny` 154 vs 72; raw lists with the 204 MHz values in
+Same objects and scores on both (bus 0.88, people 0.87/0.84/0.84/0.54). So about 23 detections per second on the GPU at 320x320, and the CPU cores stay free for decoding. For comparison,
+`ncnn`'s `benchncnn` (4 CPU threads against the GPU, ms per frame): `yolo-fastest-1.1` 25 vs 13, `nanodet_m` 48 vs 29,
+`mobilenet_ssd` 90 vs 39, `mobilenetv2_yolov3` 123 vs 49, `yolov4-tiny` 154 vs 72; raw list in
 [results/ncnn-benchncnn.txt](results/ncnn-benchncnn.txt). Smaller or faster models (`yolo-fastest`, `nanodet`) would raise the rate but need
-their own decoding code.
+their own decoding code. A bigger model, `yolo11s`, takes 89 ms on the GPU against 38 ms for `yolo11n` in `benchncnn`
+([results/ncnn-yolo11-bench.txt](results/ncnn-yolo11-bench.txt)); it is not usable with the server as it is, because the server's decoder was written for the pre-exported nihui `yolo11n` heads and Ultralytics' own export (used for the timing) has a different output layout.
 
 ### Frigate configuration (ran for a short test; files in `files/frigate/`)
 
@@ -59,33 +59,21 @@ their own decoding code.
       labelmap_path: /labelmap/coco-80.txt  # class ids are COCO-80 indexes
     # Frigate in Docker needs host networking (or a mapped port) to reach 127.0.0.1:5555.
 
-## Real Frigate test (2026-12-04, memory still at 204 MHz for the numbers in this section and the next two)
+## Real Frigate test (2026-12-04)
 
 * Setup: `docker.io` 29.1.3 from Ubuntu works on the 7.2.11 kernel (overlayfs, cgroup v2, host networking). Image
   `ghcr.io/blakeblackshear/frigate:stable` (0.18.3, about 6 GB). `files/frigate/run-frigate.sh` starts it; the camera account and
   password come from environment variables (`CAM_USER`, `CAM_PASS`) and never from the config; the camera addresses come from
   `CAM_HOST_CAM1`, `CAM_HOST_CAM2`, `CAM_HOST_CAM3` or from `~/.frigate-hosts` on the board.
-* Result after ~2 minutes: container healthy, Frigate's zmq plugin completed the model handshake with our server, camera at
-  5.0 fps with no reconnects or stalls, detector inference 120 ms (server log mean 114 ms), whole system about 10% CPU, container
-  about 720 MB RAM. Frigate warns that no hwaccel was detected, so ffmpeg decodes on the CPU (about 8% of one core for a 640x480 H.264 sub stream).
+* Three Reolink cameras, sub streams at 5 fps each (CPU decode): all three connected with "excellent" quality and no reconnects. Frigate's zmq plugin completed the model handshake with our server.
+  The detector reports about 52 ms per inference, no detection frames are skipped, the Frigate container uses about 90% CPU (of four cores) and about 1.1 GB RAM, load average about 2.6, board temperatures 55-57 C.
+  Frigate warns that no hwaccel was detected, so ffmpeg decodes on the CPU.
 * Gotcha: **give Frigate the raw password.** Frigate URL-encodes the password in RTSP URLs itself; pre-encoding `!` as `%21`
-  gives `%2521` and the camera answers `401 Unauthorized` in a retry loop (which can lock the account).
+  gives `%2521` and the camera answers `401 Unauthorized` in a retry loop (which can lock the account). A camera that answers 401 can be
+  switched off at runtime with `PUT /api/config/set` (body `{"config_data":{"cameras":{"cam2":{"enabled":false}}},"requires_restart":0}`) to stop the retries.
 * This Ubuntu uses `sudo-rs`, which ignores `sudo -E`, so the script runs as a normal user and calls `sudo docker`.
 * Without a monitor this was checked through Frigate's API and logs only; the web UI was not looked at.
-
-### Three cameras (2026-12-04, first 2 minutes, memory at 204 MHz)
-
-* Three cameras (all Reolink, sub streams, 5 fps each, CPU decode): all three connected, "excellent" quality, no reconnects.
-* The detector is the bottleneck: inference about 150 ms with three cameras, about 6.6 detections per second in total (2.2 per camera),
-  and Frigate skips many detection frames (2.8-4.6 per second per camera) while the scene is busy right after start. Container CPU about 140%, RAM about 1 GB, board temperature 41-43 C.
-* Before the third camera worked, the cam2 camera answered 401 (wrong password); disabling it at runtime with
-  `PUT /api/config/set` (body `{"config_data":{"cameras":{"cam2":{"enabled":false}}},"requires_restart":0}`) stopped the retry loop.
-
-### Bigger model: yolo11s (2026-12-04, timing only, memory at 204 MHz; 1600 MHz values in the next section)
-
-[results/ncnn-yolo11-bench.txt](results/ncnn-yolo11-bench.txt): at 320x320 `yolo11s` takes about 202 ms per frame on the GPU against 96 ms for `yolo11n`
-(2.1x; CPU 513 ms against 217 ms). Memory is not the limit (about 1.7 GB of 3.9 GB used with three cameras); GPU time is.
-The server's decoder was written for the pre-exported nihui `yolo11n` heads; Ultralytics' own export, used here for timing, has a different output layout, so `yolo11s` is not usable with the server without more work.
+* The Nano's clock starts at an old date until NTP syncs, so Docker shows Frigate as "Up 2 months" and events right after boot can carry wrong times.
 
 ### Missing clip for an alert (2026-12-04)
 
@@ -93,15 +81,8 @@ The alert at 10:02:26-10:02:33 (person at camera 1) had no video; the 09:32 aler
 was kept for the 10:02 alert (the database held no recordings rows after 09:32). Nothing was logged. The most likely cause is that mode
 (it only keeps segments with an active, i.e. moving, tracked object); the config now uses `mode: motion`. Not yet confirmed on a new alert.
 
-### Memory clock changed everything (2026-12-04)
-
-The numbers in the "Real Frigate test", "Three cameras" and "Bigger model" sections were taken with the DRAM at 204 MHz (the 1600 MHz setup had been disabled after an earlier failed boot,
-see [MEMORY-CLOCK.md](MEMORY-CLOCK.md)). After re-enabling it: `yolo11n` on the GPU 37.8 ms per frame (was 95.5), `yolo11s` 88.9 ms (was 201.7); in Frigate with three
-cameras at 5 fps the detector reports 52 ms (was 150-195 ms), no skipped detection frames (was 2.8-4.6 per second per camera), container CPU about 90% (was about 200%).
-Check `cat /sys/kernel/debug/clk/emc/clk_rate` reads 1600000000 before trusting any speed number from this board.
-
 ## Not done / unknown
 
-* Main (full resolution) stream, recording, audio detection, multi-camera load, sustained run (temperature, memory), moving objects (the test scene had one parked car).
-* At 1600 MHz one detector handles about 20 inferences per second (43-52 ms each); Frigate only sends regions that moved. A real busy scene on three cameras has not been tested.
+* Recorded clips (see the missing-clip note), audio detection, sustained run (temperature, memory), busy scenes with moving objects (the test scenes had little movement).
+* One detector handles about 20 inferences per second (43-52 ms each); Frigate only sends regions that moved. A real busy scene on three cameras has not been tested.
 * Hardware video decode is not available (see [VIDEO-CAMERA.md](VIDEO-CAMERA.md)), so every stream is decoded on the CPU.
