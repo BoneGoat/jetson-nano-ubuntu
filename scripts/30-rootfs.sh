@@ -36,7 +36,7 @@ ch apt-get install -y --no-install-recommends \
   openssh-server netplan.io sudo iproute2 iputils-ping curl wget nano less \
   e2fsprogs parted cloud-guest-utils u-boot-tools zstd locales tzdata \
   chrony systemd-zram-generator device-tree-compiler python3 i2c-tools gpiod \
-  libegl1 libgles2 libgl1 libvulkan1
+  libegl1 libgles2 libgl1 libvulkan1 lm-sensors
 
 # --- firmware not in the kernel image: Tegra USB (the XHCI driver is built in and needs it before root is mounted) and the
 #     Realtek NIC. Pinned; if kernel.org's linux-firmware moves on the checksum fails and needs updating here.
