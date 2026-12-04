@@ -1,16 +1,45 @@
-ncnn benchncnn (loop 4, ms per frame), Jetson Nano A02, 2026-12-03. ncnn built with Vulkan, unified-queue patch for the GPU runs.
+ncnn benchncnn (loop 4, ms per frame average), Jetson Nano A02. ncnn built with Vulkan, unified-queue patch for the GPU runs.
 CPU: 4 threads. GPU: NVIDIA Tegra X1 (nvgpu) through Vulkan, 1 CPU thread.
-model                CPU(4t)   GPU
-squeezenet             96.97    32.62
-mobilenet_v2          114.18    40.72
-squeezenet_ssd        295.50   112.55
-mobilenet_ssd         237.94    96.14
-mobilenet_ssd_int8    129.43    72.41
-mobilenet_yolo        513.91   188.90
-mobilenetv2_yolov3    347.34   122.54
-yolov4-tiny           479.37   182.07
-nanodet_m             144.41    78.07
-yolo-fastest-1.1       83.65    40.03
-yolo-fastestv2         65.96    34.64
-Without the patch the GPU run fails: "vkCreateDevice failed -4" (queue in the transfer-only queue family), and ncnn falls back to the CPU.
-GPU-only models (not in the CPU run): resnet50 199.15, googlenet 92.49, efficientnet_b0 74.69, FastestDet 34.18, vision_transformer 1044.15
+
+RE-MEASURED 2026-12-04 with the memory (EMC) clock at 1600 MHz (cat /sys/kernel/debug/clk/emc/clk_rate = 1600000000), Frigate and detector paused.
+The first run (2026-12-03 evening) had the memory at 204 MHz (the 1600 MHz setup had been disabled by a failed boot, docs/MEMORY-CLOCK.md); its values are kept in the 204 MHz columns.
+
+model                  CPU 204  CPU 1600    GPU 204  GPU 1600   (ms; 204/1600 = memory clock in MHz; '-' = not run at 204 MHz)
+squeezenet               96.97     31.01     32.62     11.11
+squeezenet_int8              -     26.53         -     15.17
+mobilenet                    -     43.53         -     17.59
+mobilenet_int8               -     29.73         -     21.52
+mobilenet_v2            114.18     35.37     40.72     14.02
+mobilenet_v3                 -     30.21         -     15.59
+shufflenet                   -     21.27         -     13.01
+shufflenet_v2                -     17.48         -     12.46
+mnasnet                      -     33.33         -     14.79
+proxylessnasnet              -     40.22         -     25.92
+efficientnet_b0              -     52.56     74.69     24.16
+efficientnetv2_b0            -     61.10         -     38.60
+regnety_400m                 -     56.44         -     19.79
+blazeface                    -      5.56         -      5.84
+googlenet                    -     96.04     92.49     37.05
+googlenet_int8               -     77.28         -     46.67
+resnet18                     -     83.72         -     32.69
+resnet18_int8                -     54.35         -     40.37
+alexnet                      -     59.56         -     49.81
+vgg16                        -    410.25         -    145.98
+vgg16_int8                   -    296.90         -    146.86
+resnet50                     -    212.41    199.15     80.56
+resnet50_int8                -    149.06         -     98.72
+squeezenet_ssd          295.50     80.51    112.55     37.35
+squeezenet_ssd_int8          -     65.28         -     39.24
+mobilenet_ssd           237.94     90.10     96.14     38.63
+mobilenet_ssd_int8      129.43     61.22     72.41     45.59
+mobilenet_yolo          513.91    205.24    188.90     74.14
+mobilenetv2_yolov3      347.34    123.44    122.54     49.02
+yolov4-tiny             479.37    154.24    182.07     72.16
+nanodet_m               144.41     47.61     78.07     29.37
+yolo-fastest-1.1         83.65     24.64     40.03     12.86
+yolo-fastestv2           65.96     22.37     34.64     12.88
+vision_transformer           -   1207.82   1044.15    530.75
+FastestDet                   -     22.59     34.18     13.87
+
+Without the unified-queue patch the GPU run fails: "vkCreateDevice failed -4" (queue in the transfer-only queue family), and ncnn falls back to the CPU.
+At 204 MHz the CPU column had been run only for 11 models and the GPU-only models resnet50, googlenet, efficientnet_b0, FastestDet and vision_transformer were GPU-only (199.15, 92.49, 74.69, 34.18, 1044.15 ms).
