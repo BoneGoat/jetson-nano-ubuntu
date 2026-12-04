@@ -4,7 +4,7 @@
 Credentials come from the environment only (never from argv, never printed):
   CAM_USER  camera account (default admin)
   CAM_PASS  its password (required)
-  CAM_HOST  camera address (default 192.0.2.1)
+  CAM_HOST  camera IP address (required)
 usage: CAM_PASS=... camera_test.py [--stream sub|main] [--seconds 30] [--fps 2] [--endpoint tcp://127.0.0.1:5555]
 """
 import argparse, json, os, subprocess, sys, time
@@ -19,9 +19,9 @@ ap.add_argument("--endpoint", default="tcp://127.0.0.1:5555")
 ap.add_argument("--size", type=int, default=320)
 a = ap.parse_args()
 
-user, pw, host = os.environ.get("CAM_USER", "admin"), os.environ.get("CAM_PASS"), os.environ.get("CAM_HOST", "192.0.2.1")
-if not pw:
-    sys.exit("set CAM_PASS (and optionally CAM_USER, CAM_HOST) in the environment")
+user, pw, host = os.environ.get("CAM_USER", "admin"), os.environ.get("CAM_PASS"), os.environ.get("CAM_HOST")
+if not pw or not host:
+    sys.exit("set CAM_PASS and CAM_HOST (and optionally CAM_USER) in the environment")
 url = f"rtsp://{quote(user, safe='')}:{quote(pw, safe='')}@{host}:554/h264Preview_01_{a.stream}"
 labels = "person bicycle car motorcycle airplane bus train truck boat traffic-light fire-hydrant stop-sign parking-meter bench bird cat dog horse sheep cow elephant bear zebra giraffe backpack umbrella handbag tie suitcase frisbee skis snowboard sports-ball kite baseball-bat baseball-glove skateboard surfboard tennis-racket bottle wine-glass cup fork knife spoon bowl banana apple sandwich orange broccoli carrot hot-dog pizza donut cake chair couch potted-plant bed dining-table toilet tv laptop mouse remote keyboard cell-phone microwave oven toaster sink refrigerator book clock vase scissors teddy-bear hair-drier toothbrush".split()
 

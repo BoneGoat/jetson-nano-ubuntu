@@ -60,7 +60,8 @@ their own decoding code.
 
 * Setup: `docker.io` 29.1.3 from Ubuntu works on the 7.2.11 kernel (overlayfs, cgroup v2, host networking). Image
   `ghcr.io/blakeblackshear/frigate:stable` (0.18.3, about 6 GB). `files/frigate/run-frigate.sh` starts it; the camera account and
-  password come from environment variables (`CAM_USER`, `CAM_PASS`) and never from the config.
+  password come from environment variables (`CAM_USER`, `CAM_PASS`) and never from the config; the camera addresses come from
+  `CAM_HOST_CAM1`, `CAM_HOST_CAM2`, `CAM_HOST_CAM3` or from `~/.frigate-hosts` on the board.
 * Result after ~2 minutes: container healthy, Frigate's zmq plugin completed the model handshake with our server, camera at
   5.0 fps with no reconnects or stalls, detector inference 120 ms (server log mean 114 ms), whole system about 10% CPU, container
   about 720 MB RAM. Frigate warns that no hwaccel was detected, so ffmpeg decodes on the CPU (about 8% of one core for a 640x480 H.264 sub stream).
