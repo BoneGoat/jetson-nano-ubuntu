@@ -23,5 +23,8 @@ the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because 
 
 * The device tree's thermal levels are 0, 64, 128 and 255; with this 12 V fan the first level (64, 25%) leaves it stopped or crawling. Recheck with the 5 V fan before changing the levels.
   At 57-61 C under Frigate the fan was not turning.
-* A proper hwmon `fan1_input` would need `interrupts-extended = <&gpio TEGRA_GPIO(Z, 2) IRQ_TYPE_EDGE_FALLING>` and
-  `pulses-per-revolution = <2>` in the `pwm-fan` node of the device tree (not done; needs a device tree rebuild and a reboot).
+* **RPM in `sensors`:** `files/fan-tach.dtsi` adds `interrupts-extended = <&gpio TEGRA_GPIO(Z, 2) IRQ_TYPE_EDGE_FALLING>` and
+  `pulses-per-revolution = <2>` to the A02 device tree's `pwm-fan` node (built by `scripts/15-dtb.sh`); the mainline `pwm-fan` driver then
+  reports `fan1_input`, which lm-sensors shows and `jetson-fan` reads (no root needed). With the tach claimed by the kernel, counting
+  pulses with `gpiomon` stops working (the line is busy), so `jetson-fan` prefers `fan1_input` when it exists. Without root and without
+  that device tree, `jetson-fan` prints the duty only: `/dev/gpiochip0` is root-only.

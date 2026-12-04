@@ -8,6 +8,13 @@ LINE=202; PPR=${PULSES_PER_REV:-2}; short=0; secs=1.5
 for a in "$@"; do case $a in --short) short=1;; *) secs=$a;; esac; done
 H=; for h in /sys/class/hwmon/hwmon*; do [ "$(cat $h/name 2>/dev/null)" = pwmfan ] && H=$h; done
 duty=; [ -n "$H" ] && duty=$(( $(cat $H/pwm1) * 100 / 255 ))
+# With the tach interrupt in the device tree (files/fan-tach.dtsi) the kernel reports RPM itself: no counting, no root.
+if [ -n "$H" ] && [ -r "$H/fan1_input" ]; then
+  rpm=$(cat "$H/fan1_input"); note=; [ "$rpm" -eq 0 ] && note=" (stopped or too slow to count)"
+  if [ "$short" = 1 ]; then echo "${duty:-?}% duty, ${rpm} RPM${note}"; else echo "Fan: ${duty:-?}% duty, ${rpm} RPM${note} (hwmon fan1_input)"; fi
+  exit 0
+fi
+[ "$(id -u)" -eq 0 ] || { echo "Fan: ${duty:-?}% duty (no RPM: counting the tach pulses needs root, run with sudo; or boot a device tree with the fan tach, docs/FAN.md)"; exit 0; }
 command -v gpiomon >/dev/null || { echo "Fan: ${duty:-?}% duty (gpiod not installed, no RPM)"; exit 0; }
 out=$(timeout -s INT "$secs" stdbuf -oL gpiomon -c gpiochip0 -e rising -- $LINE 2>&1)
 n=$(grep -c rising <<<"$out")

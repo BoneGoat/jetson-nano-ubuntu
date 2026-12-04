@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0
+// Tachometer input of the fan connector (A02 dev kit): the tach pin is Tegra GPIO PZ2 (found on a board by watching which line
+// toggles with the fan, docs/FAN.md). With an interrupt the mainline pwm-fan driver reports RPM as hwmon fan1_input, so
+// sensors shows it. 2 pulses per revolution is the usual value for a 4-pin fan.
+#include <dt-bindings/gpio/tegra-gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+&fan {
+	interrupts-extended = <&gpio TEGRA_GPIO(Z, 2) IRQ_TYPE_EDGE_FALLING>;
+	pulses-per-revolution = <2>;
+};
