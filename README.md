@@ -254,6 +254,7 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `files/frigate/` | Frigate config and `run-frigate.sh` (Docker) for three Reolink cameras; credentials come from environment variables, see [docs/FRIGATE.md](docs/FRIGATE.md) |
 | `tests/graphics/`, `files/graphics/` | EGL/OpenGL/Vulkan test programs and the two JSON files that enable NVIDIA's drivers ([docs/GRAPHICS.md](docs/GRAPHICS.md)) |
 | `tests/cuda-libs/` | small programs that test NVIDIA's CUDA libraries on the Nano ([docs/CUDA-LIBRARIES.md](docs/CUDA-LIBRARIES.md)) |
+| `scripts/80-detector.sh` | optional stage (`./build.sh detector`): cross-builds the Frigate GPU detector server (ncnn on Vulkan) into a tarball, installed with `files/ncnn-detector/install.sh`, see [docs/FRIGATE.md](docs/FRIGATE.md) |
 | `scripts/70-nemo-speech.sh` | optional stage (`./build.sh asr`): cross-builds NVIDIA's NeMo-Speech.cpp (Parakeet speech recognition, CUDA `sm_53`) on the PC, see [docs/PARAKEET-ASR.md](docs/PARAKEET-ASR.md) |
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |

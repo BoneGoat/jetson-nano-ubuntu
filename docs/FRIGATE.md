@@ -23,7 +23,12 @@ array `{class, score, ymin, xmin, ymax, xmax}` (0..1).
   family. Bisected with `vkCreateDevice` calls: compute queues (up to 16), extensions and feature chains all work; only that
   family fails, with nothing in `dmesg`. The patch makes ncnn use the compute family for transfers (ncnn's single-family mode).
   Other Vulkan programs that ask for a dedicated transfer queue will probably fail the same way.
-* Build and install: `files/ncnn-detector/build.sh` (needs `cmake g++ git libvulkan-dev libzmq3-dev nlohmann-json3-dev`);
+* **Optional, not in the image.** Easiest: cross-build on the PC with `./build.sh detector` (no rootfs needed; output
+  `out/ncnn-detector-aarch64.tar.zst`, about 10 MB, ZeroMQ linked statically), copy it to the board and run
+  `tar --zstd -xf ncnn-detector-aarch64.tar.zst && sudo ./ncnn-detector/install.sh` (installs and enables the service; needs only `libgomp1`).
+  A binary built this way was run on the board: GPU, correct detections on the test picture.
+  The service waits up to 60 s for `/dev/nvmap` and `/dev/nvhost-gpu`; without them ncnn silently falls back to the CPU (3x slower).
+* Alternative, build on the board: `files/ncnn-detector/build.sh` (needs `cmake g++ git libvulkan-dev libzmq3-dev nlohmann-json3-dev`);
   it installs `/usr/local/bin/ncnn-zmq-detector`, the model, and `ncnn-zmq-detector.service` (not enabled by default). **`build.sh` itself has not been run end to end**: the same steps were done by hand on the board and the service was tested from those files.
 * `test_client.py` imitates Frigate's side of the protocol (handshake, frames) for testing.
 
