@@ -27,6 +27,10 @@ if [ "$emc" -lt 1600000000 ]; then
   printf '  WARNING  memory runs at %s MHz instead of 1600: everything that touches memory is about 2-3x slower\n           %s\n' $(( emc / 1000000 )) "$why"
 fi
 printf '  Disk /   %s\n' "$dsk"
-[ -n "$fan" ] && printf '  Fan      %s%% duty (RPM: run jetson-fan)\n' $(( fan * 100 / 255 ))
+fanrpm=$(cat /sys/class/hwmon/hwmon*/fan1_input 2>/dev/null | head -1)
+if [ -n "$fan" ]; then
+  if [ -n "$fanrpm" ]; then printf '  Fan      %s%% duty, %s RPM\n' $(( fan * 100 / 255 )) "$fanrpm"
+  else printf '  Fan      %s%% duty\n' $(( fan * 100 / 255 )); fi
+fi
 while read -r ifc addr; do [ -n "$ifc" ] && printf '  Network  %-8s %s\n' "$ifc" "$addr"; done <<< "$nets"
 echo

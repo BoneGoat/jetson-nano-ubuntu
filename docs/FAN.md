@@ -9,7 +9,7 @@ the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because 
   (SD card detect) did not toggle. The pulse rate follows the PWM duty. `jetson-fan` (installed as `/usr/local/bin/jetson-fan`,
   source `scripts/on-board/jetson-fan.sh`) counts the pulses with `gpiomon` for 1.5 s: RPM = pulses per second x 60 / 2.
   The 2 pulses per revolution is the usual value for a 4-pin fan and is an assumption (`PULSES_PER_REV=n` changes it).
-* The login screen (`/etc/update-motd.d/05-jetson-stats`) shows only the duty and points to `jetson-fan`: counting pulses for a second made the login about 0.7 s slower (0.5 s to 1.2 s), so it was taken out.
+* The login screen (`/etc/update-motd.d/05-jetson-stats`) shows the duty and, when the kernel provides `fan1_input`, the RPM (a plain sysfs read, no measurable cost). Counting pulses with `gpiomon` at login had made it about 0.7 s slower, so that approach was dropped.
 * **The fan used for these measurements is a 12 V fan on the board's 5 V header** (a 5 V fan was on order), so it runs underpowered and the numbers below say little about a proper 5 V fan.
 * **Measured on this board** with the kernel's `fan1_input` (8 s at each duty); the 64 and 48 rows from counting pulses with `gpiomon`:
 
