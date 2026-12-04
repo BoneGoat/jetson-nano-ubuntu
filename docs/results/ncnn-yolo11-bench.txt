@@ -4,3 +4,9 @@ GPU: Tegra X1 via Vulkan (unified-queue workaround), 1 CPU thread, 10 loops.  CP
 model     GPU avg   CPU(4t) avg
 yolo11n    95.98     216.86
 yolo11s   201.74     513.14
+
+GPU clock pinned or not (2026-12-04, yolo11n, 40 loops, Frigate and detector paused, two rounds each):
+governor            avg ms (round 1 / round 2)   GPU clock samples during the run
+simple_ondemand     99.56 / 99.32                537 MHz about 55%, 921 MHz about 40%
+performance         98.77 / 99.31                921 MHz 100%
+Input 4.94-4.97 V and 1.0-1.3 A input current in every run; temperatures 50-53 C. No measurable difference: the run is not limited by the GPU clock.
