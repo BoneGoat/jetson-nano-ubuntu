@@ -1,7 +1,7 @@
 # Frigate on the Nano
 
-**Status (one A02 board, 2026-12-03): the pieces were measured and a GPU detector server was built and tested against
-a stand-in for Frigate's detector client. Frigate itself has not been run.**
+**Status (one A02 board, 2026-12-04): Frigate 0.18.3 (Docker, `stable`) ran for a few minutes against three real Reolink
+cameras, with detection on the Nano GPU through `ncnn-zmq-detector`. No long run, no recording, no multi-camera test.**
 
 ## What Frigate needs and what the Nano has
 
@@ -40,7 +40,7 @@ So about 9 detections per second on the GPU at 320x320, and the CPU cores stay f
 [results/ncnn-benchncnn.txt](results/ncnn-benchncnn.txt). Smaller or faster models (`yolo-fastest`, `nanodet`) would raise the rate but need
 their own decoding code.
 
-### Frigate configuration (**untested**)
+### Frigate configuration (ran for a short test; files in `files/frigate/`)
 
     detectors:
       ncnn:
@@ -56,10 +56,29 @@ their own decoding code.
       labelmap_path: /labelmap/coco-80.txt  # class ids are COCO-80 indexes
     # Frigate in Docker needs host networking (or a mapped port) to reach 127.0.0.1:5555.
 
+## Real Frigate test (2026-12-04)
+
+* Setup: `docker.io` 29.1.3 from Ubuntu works on the 7.2.11 kernel (overlayfs, cgroup v2, host networking). Image
+  `ghcr.io/blakeblackshear/frigate:stable` (0.18.3, about 6 GB). `files/frigate/run-frigate.sh` starts it; the camera account and
+  password come from environment variables (`CAM_USER`, `CAM_PASS`) and never from the config.
+* Result after ~2 minutes: container healthy, Frigate's zmq plugin completed the model handshake with our server, camera at
+  5.0 fps with no reconnects or stalls, detector inference 120 ms (server log mean 114 ms), whole system about 10% CPU, container
+  about 720 MB RAM. Frigate warns that no hwaccel was detected, so ffmpeg decodes on the CPU (about 8% of one core for a 640x480 H.264 sub stream).
+* Gotcha: **give Frigate the raw password.** Frigate URL-encodes the password in RTSP URLs itself; pre-encoding `!` as `%21`
+  gives `%2521` and the camera answers `401 Unauthorized` in a retry loop (which can lock the account).
+* This Ubuntu uses `sudo-rs`, which ignores `sudo -E`, so the script runs as a normal user and calls `sudo docker`.
+* Without a monitor this was checked through Frigate's API and logs only; the web UI was not looked at.
+
+### Three cameras (2026-12-04, first 2 minutes)
+
+* Three cameras (all Reolink, sub streams, 5 fps each, CPU decode): all three connected, "excellent" quality, no reconnects.
+* The detector is the bottleneck: inference about 150 ms with three cameras, about 6.6 detections per second in total (2.2 per camera),
+  and Frigate skips many detection frames (2.8-4.6 per second per camera) while the scene is busy right after start. Container CPU about 140%, RAM about 1 GB, board temperature 41-43 C.
+* Before the third camera worked, the cam2 camera answered 401 (wrong password); disabling it at runtime with
+  `PUT /api/config/set` (body `{"config_data":{"cameras":{"cam2":{"enabled":false}}},"requires_restart":0}`) stopped the retry loop.
+
 ## Not done / unknown
 
-* Frigate has not been run: the config above and Frigate's behaviour with this server (timeouts, model checks, `model_type`)
-  are unverified. The server was only exercised with `test_client.py`.
-* No real camera, no RTSP stream, no decode+detect load test, no multi-camera load, no sustained run (temperature, memory).
+* Main (full resolution) stream, recording, audio detection, multi-camera load, sustained run (temperature, memory), moving objects (the test scene had one parked car).
 * 111 ms per frame limits detection to a few cameras with motion; Frigate only sends regions that moved.
-* The server uses a fixed score threshold (0.3 by default, `--threshold`); Frigate applies its own minimum scores on top.
+* Hardware video decode is not available (see [VIDEO-CAMERA.md](VIDEO-CAMERA.md)), so every stream is decoded on the CPU.
