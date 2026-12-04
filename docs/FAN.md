@@ -9,7 +9,8 @@ the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because 
   (SD card detect) did not toggle. The pulse rate follows the PWM duty. `jetson-fan` (installed as `/usr/local/bin/jetson-fan`,
   source `scripts/on-board/jetson-fan.sh`) counts the pulses with `gpiomon` for 1.5 s: RPM = pulses per second x 60 / 2.
   The 2 pulses per revolution is the usual value for a 4-pin fan and is an assumption (`PULSES_PER_REV=n` changes it).
-* The login screen (`/etc/update-motd.d/05-jetson-stats`) shows the same reading.
+* The login screen (`/etc/update-motd.d/05-jetson-stats`) shows only the duty and points to `jetson-fan`: counting pulses for a second made the login about 0.7 s slower (0.5 s to 1.2 s), so it was taken out.
+* **The fan used for these measurements is a 12 V fan on the board's 5 V header** (a 5 V fan was on order), so it runs underpowered and the numbers below say little about a proper 5 V fan.
 * **Measured on this board** (pulses over 3 s after 8 s at each duty, 2 pulses per revolution):
 
   | PWM (0-255) | RPM |
@@ -20,7 +21,7 @@ the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because 
   | 64 | about 260 (near stall; 0 when starting from standstill) |
   | 48 | 0 |
 
-* The device tree's thermal levels are 0, 64, 128 and 255, so the first fan level (64, 25%) leaves this fan stopped or crawling.
+* The device tree's thermal levels are 0, 64, 128 and 255; with this 12 V fan the first level (64, 25%) leaves it stopped or crawling. Recheck with the 5 V fan before changing the levels.
   At 57-61 C under Frigate the fan was not turning.
 * A proper hwmon `fan1_input` would need `interrupts-extended = <&gpio TEGRA_GPIO(Z, 2) IRQ_TYPE_EDGE_FALLING>` and
   `pulses-per-revolution = <2>` in the `pwm-fan` node of the device tree (not done; needs a device tree rebuild and a reboot).
