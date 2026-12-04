@@ -90,6 +90,13 @@ The alert at 10:02:26-10:02:33 (person at camera 1) had no video; the 09:32 aler
 was kept for the 10:02 alert (the database held no recordings rows after 09:32). Nothing was logged. The most likely cause is that mode
 (it only keeps segments with an active, i.e. moving, tracked object); the config now uses `mode: motion`. Not yet confirmed on a new alert.
 
+### Memory clock changed everything (2026-12-04)
+
+All Frigate and benchmark numbers above this point were taken with the DRAM at 204 MHz (the 1600 MHz setup had been disabled after an earlier failed boot,
+see [MEMORY-CLOCK.md](MEMORY-CLOCK.md)). After re-enabling it: `yolo11n` on the GPU 37.8 ms per frame (was 95.5), `yolo11s` 88.9 ms (was 201.7); in Frigate with three
+cameras at 5 fps the detector reports 52 ms (was 150-195 ms), no skipped detection frames (was 2.8-4.6 per second per camera), container CPU about 90% (was about 200%).
+Check `cat /sys/kernel/debug/clk/emc/clk_rate` reads 1600000000 before trusting any speed number from this board.
+
 ## Not done / unknown
 
 * Main (full resolution) stream, recording, audio detection, multi-camera load, sustained run (temperature, memory), moving objects (the test scene had one parked car).

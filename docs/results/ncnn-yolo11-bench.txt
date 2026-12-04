@@ -17,3 +17,10 @@ input size (square) 160 192 224 256 288 320 352 416
 avg ms              53.9 61.7 66.7 71.6 86.9 95.5 109.8 139.8
 A straight line through the 160 and 416 points gives about 39 ms at zero pixels plus about 60 ms per 320x320: roughly 40% of the time at 320 does not scale
 with the image size. Caveat: the exported graph has fixed reshape sizes for 320, so other sizes only measure the backbone and head compute, not valid detections.
+
+IMPORTANT (2026-12-04): everything above was measured with the memory (EMC) clock at 204 MHz, not 1600 MHz: the 1600 MHz setup had been disabled
+by an earlier failed boot (docs/MEMORY-CLOCK.md). After re-enabling it (clk_rate 1600000000), same benchncnn runs, Frigate and detector paused:
+model     GPU avg ms (204 MHz -> 1600 MHz)     CPU 4t avg ms (204 -> 1600 MHz)
+yolo11n   95.5 -> 37.8                          216.9 -> 75.0
+yolo11s   201.7 -> 88.9                         513.1 -> 205.4
+So the "fixed overhead" and the GPU-clock/CPU-thread conclusions above describe a board with slow memory; they were not repeated at 1600 MHz.
