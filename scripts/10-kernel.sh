@@ -15,17 +15,19 @@ rm -rf linux-7.2; tar xf linux-7.2.tar.xz; cd linux-7.2
 xzcat ../patch-$VER.xz | patch -p1 -s
 # 0001-0005: Arch Linux ARM's patches; 0101-0103: Tegra210 EMC, tegra-drm modifiers, xhci-tegra reboot fix
 for p in 0001 0002 0003 0004 0005 0101 0102 0103; do patch -p1 -s < "$PK"/$p-*.patch; done
+# this repository's own patches (patches/*.patch); see the header of each file
+for p in /repo/patches/*.patch; do [ -e "$p" ] || continue; patch -p1 -s < "$p"; done
 echo "-nano" > localversion.20-pkgname
 
 export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
 cp "$PK/config" .config
-scripts/kconfig/merge_config.sh -m .config "$PK/config.nano" >/dev/null
+scripts/kconfig/merge_config.sh -m .config "$PK/config.nano" /repo/files/config.jetson-ubuntu >/dev/null
 make olddefconfig
 # every line of the project's fragment must survive olddefconfig
 while read -r l; do
   [[ $l = CONFIG_* ]] || continue
   grep -qxF "$l" .config || { echo "config.nano: $l not applied" >&2; exit 1; }
-done < "$PK/config.nano"
+done < <(cat "$PK/config.nano" /repo/files/config.jetson-ubuntu)
 scripts/config --disable DEBUG_INFO_BTF --disable SYSTEM_TRUSTED_KEYS --disable SYSTEM_REVOCATION_KEYS --set-str LOCALVERSION ""
 make olddefconfig
 
