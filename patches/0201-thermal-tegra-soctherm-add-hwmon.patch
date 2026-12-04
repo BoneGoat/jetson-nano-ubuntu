@@ -1,0 +1,33 @@
+From: BoneGoat <BoneGoat@users.noreply.github.com>
+Subject: thermal: tegra-soctherm: expose the thermal zones through hwmon
+
+tegra-soctherm registers its zones (cpu, gpu, pllx, mem) with the thermal core but
+never adds the hwmon interface, so lm-sensors / sensors(1) show the Nano's voltages
+and fan but no temperatures. CONFIG_THERMAL_HWMON is already enabled; only drivers
+that call devm_thermal_add_hwmon_sysfs() get a hwmon device. Add the call for each
+zone; a failure only logs a warning.
+
+Applies to Linux 7.2.x (patch -p1).
+---
+--- a/drivers/thermal/tegra/soctherm.c	2026-12-04 10:19:50.736308702 +0100
++++ b/drivers/thermal/tegra/soctherm.c	2026-12-04 10:19:50.744768112 +0100
+@@ -35,6 +35,7 @@
+ #include <dt-bindings/thermal/tegra124-soctherm.h>
+ 
+ #include "../thermal_core.h"
++#include "../thermal_hwmon.h"
+ #include "soctherm.h"
+ 
+ #define SENSOR_CONFIG0				0
+@@ -2216,6 +2217,11 @@
+ 		zone->tz = z;
+ 		tegra->thermctl_tzs[soc->ttgs[i]->id] = z;
+ 
++		/* Expose the zone through hwmon so lm-sensors can read it; failure is not fatal. */
++		err = devm_thermal_add_hwmon_sysfs(&pdev->dev, z);
++		if (err)
++			dev_warn(&pdev->dev, "failed to add hwmon sysfs: %d\n", err);
++
+ 		/* Configure hw trip points */
+ 		err = tegra_soctherm_set_hwtrips(&pdev->dev, soc->ttgs[i], z);
+ 		if (err)
