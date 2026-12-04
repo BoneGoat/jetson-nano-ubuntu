@@ -10,3 +10,10 @@ governor            avg ms (round 1 / round 2)   GPU clock samples during the ru
 simple_ondemand     99.56 / 99.32                537 MHz about 55%, 921 MHz about 40%
 performance         98.77 / 99.31                921 MHz 100%
 Input 4.94-4.97 V and 1.0-1.3 A input current in every run; temperatures 50-53 C. No measurable difference: the run is not limited by the GPU clock.
+
+CPU threads and input size (2026-12-04, yolo11n GPU run, Frigate and detector paused; CPU governor already `performance` at 1479 MHz):
+threads 1 / 2 / 4:  96.33 / 95.44 / 95.59 ms  (no effect)
+input size (square) 160 192 224 256 288 320 352 416
+avg ms              53.9 61.7 66.7 71.6 86.9 95.5 109.8 139.8
+A straight line through the 160 and 416 points gives about 39 ms at zero pixels plus about 60 ms per 320x320: roughly 40% of the time at 320 does not scale
+with the image size. Caveat: the exported graph has fixed reshape sizes for 320, so other sizes only measure the backbone and head compute, not valid detections.
