@@ -147,6 +147,7 @@ install -m755 /repo/scripts/on-board/bench-llama.py "$R/usr/local/bin/jetson-ben
 install -m755 /repo/scripts/on-board/firmware-unzst.sh "$R/usr/local/bin/jetson-firmware-unzst"
 install -m755 /repo/scripts/on-board/jetson-gpu.sh "$R/usr/local/bin/jetson-gpu"
 install -Dm755 $F/05-jetson-stats "$R/etc/update-motd.d/05-jetson-stats"
+install -m755 /repo/scripts/on-board/jetson-fan.sh "$R/usr/local/bin/jetson-fan"
 ch systemctl enable ssh systemd-networkd systemd-resolved chrony serial-getty@ttyS0.service \
   firstboot-resize.service eth-leds.service nvgpu-watchdog.service jetson-emc-dtb.service jetson-emc-ok.service
 ch locale-gen en_US.UTF-8 >/dev/null 2>&1 || true

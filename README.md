@@ -258,7 +258,7 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 | `scripts/on-board/hls-asr.py` | transcribes an HLS stream in chunks through a local `nemo-speech serve` |
 | `scripts/on-board/bench-llama.py` | llama.cpp benchmark with power/voltage/temperature log (installed as `jetson-bench-llama`) |
 | `files/` | services and config installed into the image |
-| `docs/` | memory clock, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, video and camera, Frigate, speech recognition, troubleshooting |
+| `docs/` | memory clock, fan speed, benchmarks (raw results in `docs/results/`), CUDA library tests, OpenGL/Vulkan, video and camera, Frigate, speech recognition, troubleshooting |
 | `docker/Dockerfile` | the build environment (Ubuntu 26.04 with an aarch64 cross toolchain) |
 | `UPSTREAM_COMMIT` | the upstream project commit this is built against |
 

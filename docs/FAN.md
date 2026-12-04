@@ -1,0 +1,26 @@
+# Fan speed (tachometer)
+
+**Status (A02 dev kit with a 4-pin fan on the board's fan connector, 2026-12-04).** The fan's RPM can be read, but not through
+the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because the device tree's `pwm-fan` node has no tach input
+(NVIDIA's own device tree for this board has none either, and the mainline `pwm-fan` driver only reports RPM when it is given an
+`interrupts` property).
+
+* **The tach pin is Tegra GPIO PZ2** (`gpiochip0`, line 202). Found by watching which line toggles while the fan spins; PZ1
+  (SD card detect) did not toggle. The pulse rate follows the PWM duty. `jetson-fan` (installed as `/usr/local/bin/jetson-fan`,
+  source `scripts/on-board/jetson-fan.sh`) counts the pulses with `gpiomon` for 1.5 s: RPM = pulses per second x 60 / 2.
+  The 2 pulses per revolution is the usual value for a 4-pin fan and is an assumption (`PULSES_PER_REV=n` changes it).
+* The login screen (`/etc/update-motd.d/05-jetson-stats`) shows the same reading.
+* **Measured on this board** (pulses over 3 s after 8 s at each duty, 2 pulses per revolution):
+
+  | PWM (0-255) | RPM |
+  |---|---|
+  | 255 | about 4400 |
+  | 128 | about 1800 |
+  | 96 | about 800 |
+  | 64 | about 260 (near stall; 0 when starting from standstill) |
+  | 48 | 0 |
+
+* The device tree's thermal levels are 0, 64, 128 and 255, so the first fan level (64, 25%) leaves this fan stopped or crawling.
+  At 57-61 C under Frigate the fan was not turning.
+* A proper hwmon `fan1_input` would need `interrupts-extended = <&gpio TEGRA_GPIO(Z, 2) IRQ_TYPE_EDGE_FALLING>` and
+  `pulses-per-revolution = <2>` in the `pwm-fan` node of the device tree (not done; needs a device tree rebuild and a reboot).
