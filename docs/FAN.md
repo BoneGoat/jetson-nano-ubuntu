@@ -11,15 +11,15 @@ the kernel: `sensors` shows only the PWM duty (`pwm1`, hwmon `pwmfan`), because 
   The 2 pulses per revolution is the usual value for a 4-pin fan and is an assumption (`PULSES_PER_REV=n` changes it).
 * The login screen (`/etc/update-motd.d/05-jetson-stats`) shows only the duty and points to `jetson-fan`: counting pulses for a second made the login about 0.7 s slower (0.5 s to 1.2 s), so it was taken out.
 * **The fan used for these measurements is a 12 V fan on the board's 5 V header** (a 5 V fan was on order), so it runs underpowered and the numbers below say little about a proper 5 V fan.
-* **Measured on this board** (pulses over 3 s after 8 s at each duty, 2 pulses per revolution):
+* **Measured on this board** with the kernel's `fan1_input` (8 s at each duty); the 64 and 48 rows from counting pulses with `gpiomon`:
 
-  | PWM (0-255) | RPM |
-  |---|---|
-  | 255 | about 4400 |
-  | 128 | about 1800 |
-  | 96 | about 800 |
-  | 64 | about 260 (near stall; 0 when starting from standstill) |
-  | 48 | 0 |
+  | PWM (0-255) | RPM | tach interrupts per second |
+  |---|---|---|
+  | 255 | 2228 | 73 |
+  | 128 | 909 | 30 |
+  | 96 | 439 | 14 |
+  | 64 | about 130 (near stall; 0 when starting from standstill) | about 4 |
+  | 48 | 0 | 0 |
 
 * The device tree's thermal levels are 0, 64, 128 and 255; with this 12 V fan the first level (64, 25%) leaves it stopped or crawling. Recheck with the 5 V fan before changing the levels.
   At 57-61 C under Frigate the fan was not turning.
