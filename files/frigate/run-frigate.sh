@@ -19,6 +19,6 @@ ENVF=$(mktemp /dev/shm/frigate-env.XXXXXX); chmod 600 "$ENVF"; trap 'shred -u "$
     echo "FRIGATE_${N}_HOST=${!ho:?set CAM_HOST_$N (the camera IP address)}"
   done; } > "$ENVF"
 sudo docker rm -f frigate >/dev/null 2>&1 || true
-sudo docker run -d --name frigate --restart unless-stopped --network host --shm-size 256m \
+sudo docker run -d --name frigate --restart unless-stopped --network host --shm-size 384m \
   --env-file "$ENVF" -v "$D/config:/config" -v "$D/media:/media/frigate" \
   --tmpfs /tmp/cache:size=500000000 ghcr.io/blakeblackshear/frigate:stable
