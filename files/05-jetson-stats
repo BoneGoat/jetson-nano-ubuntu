@@ -1,0 +1,25 @@
+#!/bin/bash
+# Shown at ssh login (pam_motd runs /etc/update-motd.d/* then). Reads sysfs only; takes about 0.3 s.
+t() { local z n=$1; for z in /sys/class/thermal/thermal_zone*; do
+        [ "$(cat $z/type 2>/dev/null)" = "$n" ] && { echo $(( $(cat $z/temp) / 1000 )); return; }; done; echo n/a; }
+cpu() { awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat; }
+read -r a1 i1 < <(cpu); sleep 0.2; read -r a2 i2 < <(cpu)
+use=$(( a2 > a1 ? 100 * ( (a2 - a1) - (i2 - i1) ) / (a2 - a1) : 0 ))
+fan=$(cat /sys/class/hwmon/hwmon*/pwm1 2>/dev/null | head -1)
+read -r l1 l5 l15 _ < /proc/loadavg
+up=$(uptime -p | sed 's/^up //')
+mem=$(free -m | awk '/^Mem:/{printf "%d / %d MB", $3, $2}')
+zr=$(free -m | awk '/^Swap:/{printf "%d / %d MB", $3, $2}')
+dsk=$(df -h / | awk 'NR==2{printf "%s used of %s (%s)", $3, $2, $5}')
+ips=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.' | grep -vE '^(172\.17|169\.254)\.' | tr '\n' ' ')
+echo
+echo "  System stats ($(date '+%F %T'))"
+printf '  Uptime   %s    Load %s %s %s\n' "$up" "$l1" "$l5" "$l15"
+printf '  CPU      %s%% used, %s MHz, %s C   (GPU %s C, memory %s C)\n' "$use" \
+  "$(( $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0) / 1000 ))" "$(t cpu-thermal)" "$(t gpu-thermal)" "$(t mem-thermal)"
+printf '  %s\n' "$(/usr/local/bin/jetson-gpu 2>/dev/null || echo 'GPU: n/a')"
+printf '  Memory   %s    zram swap %s\n' "$mem" "$zr"
+printf '  Disk /   %s\n' "$dsk"
+[ -n "$fan" ] && printf '  Fan      %s%%\n' $(( fan * 100 / 255 ))
+printf '  Address  %s\n' "$ips"
+echo
