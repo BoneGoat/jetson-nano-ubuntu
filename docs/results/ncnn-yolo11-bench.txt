@@ -1,0 +1,6 @@
+benchncnn, ms per frame, Jetson Nano A02, 2026-12-04, input 320x320x3, random weights/inputs (timing only).
+Params exported with Ultralytics (format=ncnn, imgsz=320, includes the box decoding in the graph), Frigate and the detector service paused.
+GPU: Tegra X1 via Vulkan (unified-queue workaround), 1 CPU thread, 10 loops.  CPU: 4 threads, 6 loops.
+model     GPU avg   CPU(4t) avg
+yolo11n    95.98     216.86
+yolo11s   201.74     513.14

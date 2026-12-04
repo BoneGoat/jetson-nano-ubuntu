@@ -26,13 +26,13 @@ record:
     post_capture: 5
     retain:
       days: 7
-      mode: active_objects     # keep only segments in which a tracked object was active
+      mode: motion             # keep segments with motion inside the alert window (active_objects saved no clip for one short alert)
   detections:
     pre_capture: 5
     post_capture: 5
     retain:
       days: 7
-      mode: active_objects
+      mode: motion
 # Frigate tracks (and therefore records) only the labels listed here; the default is person only.
 # Labels are COCO-80 names. COCO has no deer or fox; those usually come out as dog/cat/horse/bird or are missed.
 objects:

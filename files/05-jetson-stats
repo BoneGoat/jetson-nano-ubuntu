@@ -11,7 +11,7 @@ up=$(uptime -p | sed 's/^up //')
 mem=$(free -m | awk '/^Mem:/{printf "%d / %d MB", $3, $2}')
 zr=$(free -m | awk '/^Swap:/{printf "%d / %d MB", $3, $2}')
 dsk=$(df -h / | awk 'NR==2{printf "%s used of %s (%s)", $3, $2, $5}')
-ips=$(ip -br -4 addr show up scope global 2>/dev/null | awk '$2=="UP" && $1!~/^(docker|br-|veth)/{split($3,a,"/"); printf "%s (%s) ", a[1], $1}')
+nets=$(ip -br -4 addr show up scope global 2>/dev/null | awk '$2=="UP" && $1!~/^(docker|br-|veth)/{split($3,a,"/"); printf "%s %s\n", $1, a[1]}')
 echo
 echo "  System stats ($(date '+%F %T'))"
 printf '  Uptime   %s    Load %s %s %s\n' "$up" "$l1" "$l5" "$l15"
@@ -21,5 +21,5 @@ printf '  %s\n' "$(/usr/local/bin/jetson-gpu 2>/dev/null || echo 'GPU: n/a')"
 printf '  Memory   %s    zram swap %s\n' "$mem" "$zr"
 printf '  Disk /   %s\n' "$dsk"
 [ -n "$fan" ] && printf '  Fan      %s%%\n' $(( fan * 100 / 255 ))
-printf '  Address  %s\n' "$ips"
+while read -r ifc addr; do [ -n "$ifc" ] && printf '  Network  %-8s %s\n' "$ifc" "$addr"; done <<< "$nets"
 echo

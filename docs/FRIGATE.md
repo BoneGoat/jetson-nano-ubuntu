@@ -77,6 +77,18 @@ their own decoding code.
 * Before the third camera worked, the cam2 camera answered 401 (wrong password); disabling it at runtime with
   `PUT /api/config/set` (body `{"config_data":{"cameras":{"cam2":{"enabled":false}}},"requires_restart":0}`) stopped the retry loop.
 
+### Bigger model: yolo11s (2026-12-04, timing only)
+
+[results/ncnn-yolo11-bench.txt](results/ncnn-yolo11-bench.txt): at 320x320 `yolo11s` takes about 202 ms per frame on the GPU against 96 ms for `yolo11n`
+(2.1x; CPU 513 ms against 217 ms). Memory is not the limit (about 1.7 GB of 3.9 GB used with three cameras); GPU time is.
+The server's decoder was written for the pre-exported nihui `yolo11n` heads; Ultralytics' own export, used here for timing, has a different output layout, so `yolo11s` is not usable with the server without more work.
+
+### Missing clip for an alert (2026-12-04)
+
+The alert at 10:02:26-10:02:33 (person at camera 1) had no video; the 09:32 alert did. With `retain.mode: active_objects` no recording segment
+was kept for the 10:02 alert (the database held no recordings rows after 09:32). Nothing was logged. The most likely cause is that mode
+(it only keeps segments with an active, i.e. moving, tracked object); the config now uses `mode: motion`. Not yet confirmed on a new alert.
+
 ## Not done / unknown
 
 * Main (full resolution) stream, recording, audio detection, multi-camera load, sustained run (temperature, memory), moving objects (the test scene had one parked car).
