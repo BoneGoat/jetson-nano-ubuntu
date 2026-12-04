@@ -3,6 +3,8 @@ Description=ncnn (Vulkan GPU) object detector for Frigate's zmq detector
 After=network.target
 
 [Service]
+# Without the GPU device nodes ncnn silently falls back to the CPU (3x slower), so wait for them at boot.
+ExecStartPre=/bin/sh -c 'for i in $(seq 60); do [ -c /dev/nvmap ] && [ -c /dev/nvhost-gpu ] && exit 0; sleep 1; done; exit 1'
 ExecStart=/usr/local/bin/ncnn-zmq-detector --model /usr/local/share/ncnn-detector/yolo11n.ncnn --size 320 --endpoint tcp://127.0.0.1:5555
 DynamicUser=yes
 SupplementaryGroups=video render
