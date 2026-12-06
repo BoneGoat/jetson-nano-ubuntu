@@ -108,6 +108,7 @@ experiments; it is untested and lacks nouveau's GPU firmware.
 | HDMI audio | the ALSA card is detected; **no sound was played** |
 | USB 3 ports, USB storage | tested (the SSD boots and runs from one) |
 | M.2 Key E: Intel AC 9260 card | **Bluetooth: the controller comes up** with Intel's firmware (needs `linux-firmware-intel-wireless`, BlueZ and `jetson-firmware-unzst`; the radio was not tested, no devices seen in a 15 s scan, antenna unknown). **Wi-Fi: not working**: the PCIe link comes up but the card is missing at boot, and after a rescan its registers cannot be read. Details in [docs/M2-WIFI.md](docs/M2-WIFI.md) |
+| M.2 Key E: Qualcomm QCA6174 card | detected at boot, `ath10k` loads its firmware (`linux-firmware-qualcomm-wireless`) and `wlan0` appears; **the radio is untested** (no antennas, scans found nothing). Intel 8260NGW: **the board did not boot** with it. See [docs/M2-WIFI.md](docs/M2-WIFI.md) |
 | USB device (gadget) mode, `usb0` | present, **untested** |
 | CSI camera | **not supported** (kernel driver off, no sensor in the device tree; [docs/VIDEO-CAMERA.md](docs/VIDEO-CAMERA.md)) |
 | Suspend/resume, wake-up | **untested** |

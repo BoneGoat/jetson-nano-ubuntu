@@ -1,4 +1,23 @@
-# M.2 Key E Wi-Fi (Intel AC 9260): status and what is known
+# M.2 Key E Wi-Fi: status and what is known
+
+Three cards have been tried in the slot (Developer Kit A02): an Intel AC 9260 (not working, below), an **Intel 8260NGW**
+(the board did not boot) and a **Qualcomm Atheros QCA6174** (driver and firmware load, radio untested; next section).
+
+## Other cards (2026-12-06)
+
+* **Qualcomm Atheros QCA6174 (`168c:003e`, `ath10k_pci`): the card is found at boot and the driver binds.** `lspci` shows it as `01:00.0`
+  with no rescan needed and register reads work (no `Response decoding error`), so the slot and the Tegra PCIe controller are fine with it.
+  The first boot failed only on firmware (`Failed to find firmware-N.bin ... from ath10k/QCA6174/hw3.0`). After
+  `sudo apt install linux-firmware-qualcomm-wireless iw wpasupplicant` and `modprobe -r ath10k_pci; modprobe ath10k_pci`
+  the driver reported `firmware ver WLAN.RM.4.4.1-00309`, a `wlan0` interface appeared, and nothing hung. The kernel loads Ubuntu's `.zst`
+  firmware directly (`CONFIG_FW_LOADER_COMPRESS_ZSTD=y` is in the current kernel); `jetson-firmware-unzst` is not needed.
+  **Not shown:** scans found **zero networks** (2.4 GHz channels included). No antennas were connected, so that is expected; the radio
+  is untested. The regulatory country stayed `00` after `iw reg set SE` (not investigated). The image does not ship this firmware yet.
+* **Intel 8260NGW: the board did not boot.** After the card was fitted the Nano never became reachable on the network. The board's journal
+  has no boot from that attempt, so it stopped before userspace. Nothing else is known: no serial console was attached, so it is not
+  known if the card, the slot or the Tegra PCIe link-up is to blame.
+
+## Intel AC 9260
 
 **State: not working.** Investigated on 2026-12-03 on a Developer Kit A02 with an Intel Wireless-AC 9260 (`8086:2526`)
 in the M.2 Key E slot. This is the record of what was tried so the next attempt starts from facts.
