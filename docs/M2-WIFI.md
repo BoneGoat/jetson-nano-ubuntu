@@ -65,17 +65,21 @@ The image has no Intel firmware: `/lib/firmware` holds only the GPU, Ethernet an
 `linux-firmware-intel-wireless` package (about 100 MB installed). Even with the register problem solved, the Wi-Fi would not work
 without it; the current failure comes earlier than the firmware load, so Wi-Fi firmware loading itself is untested.
 
-**Ubuntu's firmware cannot be loaded by this kernel as installed.** It ships as `.zst` files (often symlinks to another `.zst`),
-and this kernel's config decompresses `.xz` only (`# CONFIG_FW_LOADER_COMPRESS_ZSTD is not set`), so a driver asking for
-`intel/ibt-18-16-1.sfi` gets `Failed to load Intel firmware file ... (-2)` although the package is installed. `jetson-firmware-unzst`
-(`scripts/on-board/firmware-unzst.sh`, in the image) decompresses the files you name, through the symlinks. The proper fix,
-enabling `FW_LOADER_COMPRESS_ZSTD` in the kernel config, is not made or tested yet.
+**Compressed firmware.** Ubuntu ships firmware as `.zst` files (often symlinks to another `.zst`). The first kernel of this project
+decompressed `.xz` only (`# CONFIG_FW_LOADER_COMPRESS_ZSTD is not set`), so a driver asking for `intel/ibt-18-16-1.sfi` got
+`Failed to load Intel firmware file ... (-2)` although the package was installed, and the Intel Bluetooth tests below needed
+`jetson-firmware-unzst` (`scripts/on-board/firmware-unzst.sh`, in the image), which decompresses the files you name, through the symlinks.
+The kernel config now sets `CONFIG_FW_LOADER_COMPRESS_ZSTD=y` (`files/config.jetson-ubuntu`). **Tested:** with that kernel the `ath10k`
+driver loaded `firmware-6.bin.zst` and `board-2.bin.zst` of a QCA6174 card straight from the package, without `jetson-firmware-unzst`.
+**Not tested:** the Intel Bluetooth firmware with the new kernel (the commands below were run before the change; the
+`jetson-firmware-unzst` line should now be unnecessary), and `.zst` symlinks beyond the ones in the Qualcomm package.
+The tool stays in the image for kernels without the option.
 
 ## Bluetooth: works as a controller (tested 2026-12-03)
 
 ```sh
 sudo apt install linux-firmware-intel-wireless bluez
-sudo jetson-firmware-unzst intel/ibt-18-16-1.sfi intel/ibt-18-16-1.ddc
+sudo jetson-firmware-unzst intel/ibt-18-16-1.sfi intel/ibt-18-16-1.ddc   # needed on the earlier kernel; see 'Compressed firmware' above
 sudo modprobe -r btusb && sudo modprobe btusb
 hciconfig        # hci0: UP RUNNING, a real BD address; dmesg: "Firmware loaded", "Device booted"
 ```

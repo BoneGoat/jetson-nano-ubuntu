@@ -98,6 +98,8 @@ It waits for input on stdin: add `-no-cnv </dev/null`.
 
 ## A driver says "Failed to load firmware ... (-2)" although the firmware package is installed
 
-Ubuntu stores firmware as `.zst` (often as symlinks) and this kernel only decompresses `.xz` firmware. Decompress what the
-driver asks for: `sudo jetson-firmware-unzst <path under /lib/firmware without .zst>`, then reload the driver.
+Ubuntu stores firmware as `.zst` (often as symlinks). The current kernel reads `.zst` directly (checked with the `ath10k`
+firmware); a kernel without `CONFIG_FW_LOADER_COMPRESS_ZSTD=y` only reads `.xz`. Check `zcat /proc/config.gz | grep FW_LOADER_COMPRESS`
+(or `/boot/config-*`), and if the option is off decompress what the driver asks for:
+`sudo jetson-firmware-unzst <path under /lib/firmware without .zst>`, then reload the driver.
 

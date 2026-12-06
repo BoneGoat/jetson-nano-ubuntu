@@ -1,7 +1,8 @@
 #!/bin/bash
 # Make Ubuntu's compressed firmware usable by this kernel. Installed in the image as jetson-firmware-unzst.
-# Ubuntu ships firmware as .zst files (often as symlinks to another .zst); the kernel here only decompresses .xz
-# (CONFIG_FW_LOADER_COMPRESS_ZSTD is off), so a driver asking for "intel/ibt-18-16-1.sfi" gets error -2 (not found).
+# Ubuntu ships firmware as .zst files (often as symlinks to another .zst). A kernel without CONFIG_FW_LOADER_COMPRESS_ZSTD
+# only decompresses .xz, so a driver asking for "intel/ibt-18-16-1.sfi" gets error -2 (not found). The current kernel has the
+# option on (checked in /boot/config-7.2.11-nano and with ath10k firmware), so this tool is only needed for kernels without it.
 #   usage: sudo jetson-firmware-unzst intel/ibt-18-16-1.sfi 'iwlwifi-9260-*'   (names without .zst; globs allowed)
 #          sudo jetson-firmware-unzst --all <directory-under-/lib/firmware>
 set -euo pipefail
